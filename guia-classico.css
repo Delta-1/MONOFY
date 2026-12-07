@@ -10,7 +10,7 @@
 #word-toolbar,#word-toolbar.docked-top,#word-toolbar.docked-left,#word-toolbar.docked-right{top:0!important;bottom:calc(3.5rem + env(safe-area-inset-bottom))!important;height:auto!important;width:52px!important;max-height:none!important;right:auto!important}
 #word-toolbar #word-toolbar-icons{flex-direction:column!important;flex-wrap:nowrap!important;overflow:auto!important;min-height:0!important;flex-shrink:1!important}
 #word-toolbar.docked-top #word-toolbar-header{width:auto!important}
-#word-toolbar .toolbar-tab-panel{width:min(20rem,calc(100vw - 58px))!important;bottom:calc(3.5rem + env(safe-area-inset-bottom))!important;overscroll-behavior:contain;align-items:flex-start!important;justify-content:flex-start!important}
+#word-toolbar .toolbar-tab-panel{box-sizing:border-box;width:min(20rem,calc(100vw - 58px))!important;bottom:calc(3.5rem + env(safe-area-inset-bottom))!important;overscroll-behavior:contain;align-items:flex-start!important;justify-content:flex-start!important}
 #word-toolbar .word-tool-btn,#word-toolbar .toolbar-tab-btn{min-width:40px;min-height:44px}
 #word-toolbar .toolbar-tab-panel input:not([type=range]),#word-toolbar .toolbar-tab-panel select{min-height:40px;font-size:16px}
 #main-dock-zone{opacity:.85}#main-dock{padding-bottom:env(safe-area-inset-bottom)}
