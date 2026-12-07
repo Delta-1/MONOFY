@@ -1,0 +1,12 @@
+#logo-gallery-modal > div { max-height: min(80vh, 38rem); max-height: min(80dvh, 38rem); }
+#logo-gallery-grid { overscroll-behavior: contain; align-items: stretch; padding: clamp(.65rem, 3vw, 1.25rem); }
+.monofy-logo-card { min-width: 0; border: 1px solid #cbd5e1; border-radius: 1rem; text-align: center; display: flex; flex-direction: column; }
+.monofy-logo-card button { display: flex; width: 100%; min-height: 7rem; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; padding: .55rem; border-radius: inherit; }
+.monofy-logo-card button:hover { background: #64748b18; }
+.monofy-logo-card img { width: 4.5rem; height: 3rem; object-fit: contain; background: #fff; border-radius: .35rem; padding: .2rem; }
+.monofy-logo-card strong { font-size: .83rem; }
+.monofy-logo-card small { font-size: .69rem; line-height: 1.2; overflow-wrap: anywhere; }
+.monofy-logo-card a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; font-size: .71rem; text-decoration: underline; border-radius: inherit; }
+#logo-gallery-modal button:focus-visible, #logo-gallery-modal a:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+.monofy-logo-status { grid-column: 1 / -1; font-size: .75rem; margin-block: .25rem; }
+:is(.dark) .monofy-logo-card { border-color: #475569; }

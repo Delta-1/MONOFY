@@ -24,3 +24,4 @@ await edit('sw.js',[
 ]);
 
 await import('./guia-build.mjs');
+await import('./institution-logos-build.mjs');
