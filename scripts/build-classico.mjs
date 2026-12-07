@@ -1,0 +1,24 @@
+import {cp,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
+const files=['index.html','hub.js','hub.css','drive-sync.js','manifest.json','sw.js','icon','vendor','colar-texto.js','recuperar.html','recuperar.js','recuperar.css'];
+await rm('dist',{recursive:true,force:true});await mkdir('dist');
+for(const file of files)await cp(file,'dist/'+file,{recursive:true});
+const edit=async(file,changes)=>{
+ let data=await readFile('dist/'+file,'utf8');
+ for(const [a,b] of changes){if(!data.includes(a))throw Error('Ponto clássico mudou: '+a);data=data.replace(a,b);}
+ await writeFile('dist/'+file,data);
+};
+await edit('index.html',[
+ ['https://unpkg.com/docx@9.7.1/dist/index.umd.cjs','vendor/docx-9.7.1.js'],
+ ['https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js','vendor/mammoth-1.8.0.js'],
+ ['src="hub.js?v=43"','src="hub.js?v=classic-1"'],
+ ["register('sw.js?v=43')","register('sw.js?v=classic-1')"],
+ ['</body>','<script src="colar-texto.js"></script>\n</body>']
+]);
+await edit('hub.js', [['O que vamos criar hoje?</p>', "O que vamos criar hoje?</p>' +\n'<button type=\"button\" onclick=\"monofyPaste()\" class=\"mb-5 px-4 py-2 rounded-xl text-sm font-semibold bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300\">Colar texto</button>"]]);
+await edit('sw.js',[
+ ['monofy-cache-v43','monofy-cache-classic-1'],
+ ['hub.js?v=43','hub.js?v=classic-1'],
+ ["  'index.html',","  'index.html',\n  'colar-texto.js',\n  'vendor/docx-9.7.1.js',"],
+ ['return cache.addAll(ASSETS);','return Promise.allSettled(ASSETS.map((asset) => cache.add(asset)));'],
+ ['if (key !== CACHE_NAME) return caches.delete(key);','if (key.startsWith("monofy-cache-") && key !== CACHE_NAME) return caches.delete(key);']
+]);

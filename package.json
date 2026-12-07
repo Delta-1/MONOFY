@@ -1,0 +1,1 @@
+{"name":"monofy-classico","private":true,"scripts":{"build":"node scripts/build-classico.mjs","check":"node --check colar-texto.js && node --check recuperar.js && npm run build && node --check dist/hub.js && node --check dist/sw.js"}}
