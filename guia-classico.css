@@ -1,0 +1,20 @@
+.mg-trigger{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.55rem .85rem;border:1px solid #ddd6fe;border-radius:1rem;background:#faf5ff;color:#6b21a8;font:700 .83rem system-ui;cursor:pointer;box-shadow:0 5px 18px #0f172a20}
+.mg-trigger svg{width:20px;height:20px;flex:none}.dark .mg-trigger{background:#2e1065;color:#f3e8ff;border-color:#6b21a8}.mg-trigger:focus-visible,.mg button:focus-visible,.mg textarea:focus-visible{outline:2px solid #9333ea;outline-offset:2px}
+#pwa-install-btn:not(.hidden-state){right:10rem}
+.mg{position:fixed;inset:0 1rem 0 auto;margin:auto 0;padding:0;width:min(28rem,calc(100vw - 2rem));height:min(40rem,calc(100vh - 2rem));height:min(40rem,calc(100dvh - 2rem));color:#172033;background:#fff;border:1px solid #ddd6fe;border-radius:1.25rem;box-shadow:0 24px 70px #0f172a55;font:.9rem/1.45 system-ui}
+.mg::backdrop{background:#0f172a5c}.dark .mg{background:#0f172a;color:#f1f5f9;border-color:#334155}.mg[open]{display:flex;flex-direction:column}.mg header,.mg form,.mg .mg-actions{padding:.75rem 1rem;flex:none}.mg header{display:flex;justify-content:space-between;align-items:start;gap:.4rem;border-bottom:1px solid #94a3b84d}.mg h2{font-size:1.1rem;font-weight:700;margin:0}.mg p{margin:.15rem 0}.mg-log{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:1rem}.mg-msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:.65rem .8rem;border-radius:.8rem;margin-bottom:.6rem;background:#f1f5f9;color:#172033}.mg-user{background:#ede9fe;margin-left:1rem}.mg-summary{border:1px solid #a78bfa}.mg-label{display:block;font-weight:700;margin-bottom:.22rem}.mg form{border-top:1px solid #94a3b84d}.mg-input{display:flex;gap:.5rem;align-items:flex-end}.mg textarea{flex:1;min-width:0;resize:vertical;min-height:44px;max-height:8rem;padding:.55rem;border:1px solid #94a3b8;border-radius:.55rem;font:inherit;background:transparent;color:inherit}.mg button,.mg form a{min-height:44px;padding:.35rem .65rem;border:1px solid #94a3b888;border-radius:.55rem;font-weight:650}.mg button:disabled{opacity:.5}.mg .mg-primary{background:#6d28d9;color:white}.mg-actions{display:flex;flex-wrap:wrap;gap:.45rem;padding-top:0}.mg-status{min-height:1.3em;margin:.35rem 0 0!important;color:inherit;font-size:.83rem}
+@media(max-width:1023px){
+#floating-controls{top:max(.45rem,env(safe-area-inset-top))!important;right:max(.5rem,env(safe-area-inset-right))!important;gap:.35rem}
+#user-badge{left:max(.5rem,env(safe-area-inset-left))}#pwa-install-btn:not(.hidden-state){top:3.5rem;right:.5rem}
+#mobile-toolbar-tab{min-width:44px;min-height:44px}
+#word-toolbar,#word-toolbar.docked-top,#word-toolbar.docked-left,#word-toolbar.docked-right{top:0!important;bottom:calc(3.5rem + env(safe-area-inset-bottom))!important;height:auto!important;width:52px!important;max-height:none!important;right:auto!important}
+#word-toolbar #word-toolbar-icons{flex-direction:column!important;flex-wrap:nowrap!important;overflow:auto!important;min-height:0!important;flex-shrink:1!important}
+#word-toolbar.docked-top #word-toolbar-header{width:auto!important}
+#word-toolbar .toolbar-tab-panel{width:min(20rem,calc(100vw - 58px))!important;bottom:calc(3.5rem + env(safe-area-inset-bottom))!important;overscroll-behavior:contain;align-items:flex-start!important;justify-content:flex-start!important}
+#word-toolbar .word-tool-btn,#word-toolbar .toolbar-tab-btn{min-width:40px;min-height:44px}
+#word-toolbar .toolbar-tab-panel input:not([type=range]),#word-toolbar .toolbar-tab-panel select{min-height:40px;font-size:16px}
+#main-dock-zone{opacity:.85}#main-dock{padding-bottom:env(safe-area-inset-bottom)}
+#panel-right{top:3.4rem;bottom:calc(4rem + env(safe-area-inset-bottom));min-height:0}
+}
+@media(max-width:540px){.mg{inset:0;margin:auto;width:calc(100% - 1rem);height:calc(100% - 1rem);height:calc(100dvh - 1rem);max-height:none}.mg textarea{font-size:16px}#floating-controls .mg-trigger{min-width:44px;padding:.5rem}#floating-controls .mg-trigger span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media print{.mg,.mg-trigger{display:none!important}}

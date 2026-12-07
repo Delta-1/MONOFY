@@ -22,3 +22,5 @@ await edit('sw.js',[
  ['return cache.addAll(ASSETS);','return Promise.allSettled(ASSETS.map((asset) => cache.add(asset)));'],
  ['if (key !== CACHE_NAME) return caches.delete(key);','if (key.startsWith("monofy-cache-") && key !== CACHE_NAME) return caches.delete(key);']
 ]);
+
+await import('./guia-build.mjs');
