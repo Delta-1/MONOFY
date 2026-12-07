@@ -18,3 +18,4 @@
 }
 @media(max-width:540px){.mg{inset:0;margin:auto;width:calc(100% - 1rem);height:calc(100% - 1rem);height:calc(100dvh - 1rem);max-height:none}.mg textarea{font-size:16px}#floating-controls .mg-trigger{min-width:44px;padding:.5rem}#floating-controls .mg-trigger span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 @media print{.mg,.mg-trigger{display:none!important}}
+@media(max-width:1023px){#word-toolbar.mobile-toolbar-open{z-index:55!important}#word-toolbar.mobile-toolbar-open #word-toolbar-header{min-height:48px;position:relative}#word-toolbar.mobile-toolbar-open #word-toolbar-header button{display:grid;place-items:center;inset-inline-start:3px;right:auto;width:44px;height:44px;padding:0}}
