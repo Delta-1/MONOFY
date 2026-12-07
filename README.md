@@ -79,3 +79,9 @@ npm test
 ```
 
 Os testes verificam o DOCX descompactado (margens, fontes, tabelas, numeração, sumário e notas), conferência das citações, sanitização de HTML, validação de backups, isolamento entre projetos e o fluxo de idioma/IA com provedor simulado. Não utilizam uma chave real nem fazem chamadas pagas.
+
+## Publicação estática e mudança de endereço
+
+Na Vercel, o build estático (`npm run build`) empacota apenas os arquivos necessários ao aplicativo. Não há backend nem login para escrever e exportar documentos.
+
+O navegador separa o armazenamento por endereço. O site antigo permanece disponível com o histórico que já está salvo no navegador. Para levar um documento antigo a outro endereço, exporte uma cópia no site antigo e importe-a no editor novo; no editor novo, use **Backup JSON** para transportar também as fontes. Importar Word não é um round-trip completo de todo o layout do arquivo original. No mesmo endereço, a migração não apaga a cópia antiga e só traz cada trabalho uma vez.

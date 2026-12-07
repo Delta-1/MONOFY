@@ -5,7 +5,8 @@
   "description": "Local-first academic editor with traceable sources and native Word export",
   "scripts": {
     "test": "node --test tests/*.test.cjs",
-    "check": "node --check academic-core.js && node --check academic-export.js && node --check academic.js"
+    "check": "node --check academic-core.js && node --check academic-export.js && node --check academic.js",
+    "build": "node scripts/build-static.mjs"
   },
   "devDependencies": {
     "fake-indexeddb": "6.2.4",

@@ -80,6 +80,37 @@
     let footIndex = 1;
     const numbering = [];
     const runBase = { font, size };
+    function textOptions(el, inherited = {}) {
+      const tag = el.tagName.toLowerCase(), o = { ...inherited }, style = el.style;
+      if (["b", "strong"].includes(tag) || /bold|[6-9]00/.test(style.fontWeight)) o.bold = true;
+      if (style.fontWeight === "normal" || style.fontWeight === "400") o.bold = false;
+      if (["i", "em"].includes(tag) || style.fontStyle === "italic") o.italics = true;
+      if (style.fontStyle === "normal") o.italics = false;
+      if (tag === "u" || style.textDecoration.includes("underline")) o.underline = { type: D.UnderlineType.SINGLE };
+      if (["s", "del", "strike"].includes(tag) || style.textDecoration.includes("line-through")) o.strike = true;
+      if (tag === "sup") o.superScript = true;
+      if (tag === "sub") o.subScript = true;
+      if (style.fontSize && /^(?:\d+\.?\d*|\.\d+)(px|pt)$/i.test(style.fontSize))
+        o.size = Math.max(2, Math.min(400, Math.round(cssPt(style.fontSize) * 2)));
+      if (style.fontFamily) o.font = style.fontFamily.split(",")[0].replace(/["']/g, "").trim();
+      if (style.color) o.color = color(style.color);
+      const fill = style.backgroundColor && color(style.backgroundColor);
+      if (fill) o.shading = { fill };
+      return o;
+    }
+    function cssLengthTwip(value) {
+      const m = /^(-?(?:\d+\.?\d*|\.\d+))(px|pt|in|cm|mm|pc)?$/i.exec(value);
+      if (!m || (!m[2] && +m[1] !== 0)) return undefined;
+      return Math.round(+m[1] * ({ px:15, pt:20, in:1440, cm:1440/2.54, mm:144/2.54, pc:240 }[m[2]?.toLowerCase()] || 0));
+    }
+    function lineSpacing(value, fallback) {
+      if (/^(?:\d+\.?\d*|\.\d+)%?$/.test(value)) {
+        const multiple = parseFloat(value) / (value.endsWith("%") ? 100 : 1);
+        if (multiple > 0) return { line: Math.round(multiple * 240), lineRule: D.LineRuleType.AUTO };
+      }
+      const fixed = cssLengthTwip(value);
+      return fixed > 0 ? { line: fixed, lineRule: D.LineRuleType.EXACT } : { line: fallback, lineRule: D.LineRuleType.AUTO };
+    }
     async function inline(node, opts = {}) {
       const out = [];
       for (const child of node.childNodes) {
@@ -91,26 +122,7 @@
           continue;
         }
         if (child.nodeType !== 1) continue;
-        const tag = child.tagName.toLowerCase(),
-          o = { ...opts };
-        if (
-          ["b", "strong"].includes(tag) ||
-          /bold|[6-9]00/.test(child.style.fontWeight)
-        )
-          o.bold = true;
-        if (["i", "em"].includes(tag) || child.style.fontStyle === "italic")
-          o.italics = true;
-        if (tag === "u" || child.style.textDecoration.includes("underline"))
-          o.underline = { type: D.UnderlineType.SINGLE };
-        if (["s", "del", "strike"].includes(tag)) o.strike = true;
-        if (tag === "sup") o.superScript = true;
-        if (tag === "sub") o.subScript = true;
-        if (child.style.fontSize) o.size = cssPt(child.style.fontSize) * 2;
-        if (child.style.fontFamily)
-          o.font = child.style.fontFamily.split(",")[0].replace(/["']/g, "");
-        if (child.style.color) o.color = color(child.style.color);
-        if (child.style.backgroundColor)
-          o.shading = { fill: color(child.style.backgroundColor) };
+        const tag = child.tagName.toLowerCase(), o = textOptions(child, opts);
         if (tag === "br") {
           out.push(new D.TextRun({ ...runBase, ...o, break: 1 }));
           continue;
@@ -190,37 +202,24 @@
               justify: D.AlignmentType.JUSTIFIED,
             }[el.style.textAlign] ||
             (caption ? D.AlignmentType.CENTER : D.AlignmentType.JUSTIFIED);
-          const customLine = parseFloat(el.style.lineHeight);
+          const offset = cssLengthTwip(el.style.marginLeft);
+          const customIndent = cssLengthTwip(el.style.textIndent);
+          const defaultIndent = quote || caption ? 0 : alignment === D.AlignmentType.JUSTIFIED ? twip(f.indent) : 0;
+          const first = customIndent ?? defaultIndent;
+          const left = offset ?? (quote ? twip(4) : 0);
           out.push(
             new D.Paragraph({
-              children: await inline(el, quote || caption ? { size: 20 } : {}),
+              children: await inline(el, textOptions(el, quote || caption ? { size: 20 } : {})),
               alignment,
               widowControl: true,
-              spacing: {
-                after: 120,
-                line: quote
-                  ? 240
-                  : Number.isFinite(customLine)
-                    ? Math.round(customLine * 240)
-                    : line,
-                lineRule: D.LineRuleType.AUTO,
-              },
-              indent: quote
-                ? { left: twip(4) }
-                : caption
-                  ? undefined
-                  : {
-                      firstLine:
-                        alignment === D.AlignmentType.JUSTIFIED
-                          ? twip(f.indent)
-                          : 0,
-                    },
+              spacing: { after: 120, ...lineSpacing(el.style.lineHeight, quote ? 240 : line) },
+              indent: first < 0 ? { left, hanging: -first } : { left, firstLine: first },
             }),
           );
         } else if (/^h[1-4]$/.test(tag))
           out.push(
             new D.Paragraph({
-              children: await inline(el, { bold: true }),
+              children: await inline(el, textOptions(el, { bold: true })),
               heading: D.HeadingLevel["HEADING_" + tag[1]],
               keepNext: true,
               keepLines: true,

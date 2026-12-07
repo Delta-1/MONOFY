@@ -11,7 +11,7 @@ async function until(fn) {
   }
   throw new Error("Timed out waiting for workspace state");
 }
-async function setup(seed = []) {
+async function setup(seed = [], { factory, legacy } = {}) {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", {
       runScripts: "outside-only",
       pretendToBeVisual: true,
@@ -19,7 +19,9 @@ async function setup(seed = []) {
     }),
     w = dom.window;
   w.MonofyCore = C;
-  w.indexedDB = new IDBFactory();
+  w.indexedDB = factory || new IDBFactory();
+  if (legacy !== undefined) w.localStorage.setItem("monografia_history", JSON.stringify(legacy));
+  w.confirm = () => true;
   w.structuredClone = structuredClone;
   w.matchMedia = () => ({ matches: false });
   w.HTMLElement.prototype.scrollIntoView = () => {};
@@ -32,7 +34,7 @@ async function setup(seed = []) {
     },
     configurable: true,
   });
-  await new Promise((resolve, reject) => {
+  if (!factory) await new Promise((resolve, reject) => {
     const req = w.indexedDB.open("monofy-academic", 1);
     req.onupgradeneeded = () =>
       req.result.createObjectStore("projects", { keyPath: "id" });
@@ -235,4 +237,34 @@ test("removing a citation removes its source from the generated bibliography", (
   assert.equal(C.usedSources(p).length, 1);
   p.sections[0].html = "<p>Sem citação.</p>";
   assert.equal(C.usedSources(p).length, 0);
+});
+
+
+test("legacy import stays deleted across reloads and does not change the old archive", async () => {
+  const old = { id: 47, title: "Arquivo legado", sections: [{ title: "Resumo", content: "<p>Texto anterior</p>" }], cover: { uni: "Universidade de teste" } };
+  const a = await setup([], { legacy: [old] });
+  const factory = a.w.indexedDB;
+  const [first] = a.w.MonofyAcademic.getProjects();
+  assert.equal(first.title, "Arquivo legado");
+  assert.match(first.sections[0].html, /Texto anterior/);
+  const b = await setup([], { factory, legacy: [old, { ...old, id: "47" }] });
+  assert.deepEqual(Array.from(b.w.MonofyAcademic.getProjects(), x => x.id), [first.id]);
+  b.click("delete", `[data-id="${first.id}"]`);
+  await until(() => !b.w.MonofyAcademic.getProjects().length);
+  assert.deepEqual(JSON.parse(b.w.localStorage.getItem("monografia_history"))[0], old);
+  const c = await setup([], { factory, legacy: [old] });
+  assert.equal(c.w.MonofyAcademic.getProjects().length, 0);
+  a.dom.window.close(); b.dom.window.close(); c.dom.window.close();
+});
+
+test("existing legacyId is backfilled, and simultaneous startups import a new id once", async () => {
+  const p = C.create("monograph", "pt", "Já importado");
+  p.legacyId = 19;
+  const a = await setup([p], { legacy: [{id: "19", title: "Duplicata"}] });
+  assert.deepEqual(Array.from(a.w.MonofyAcademic.getProjects(), x => x.id), [p.id]);
+  const factory = a.w.indexedDB;
+  const legacy = [{id: 62, title: "Novo legado"}];
+  const [b,c] = await Promise.all([setup([], {factory,legacy}),setup([], {factory,legacy})]);
+  for (const view of [b,c]) assert.equal(view.w.MonofyAcademic.getProjects().filter(x=>x.legacyId===62).length, 1);
+  a.dom.window.close(); b.dom.window.close(); c.dom.window.close();
 });

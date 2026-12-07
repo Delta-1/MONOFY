@@ -147,3 +147,15 @@ test("letter page dimensions and custom margins are emitted from the document mo
   assert.match(xml["word/document.xml"], /w:pgSz w:w="12240" w:h="15840"/);
   assert.match(xml["word/document.xml"], /w:left="1440"/);
 });
+
+test("DOCX keeps paragraph font overrides, color, physical line spacing and custom indentation", async () => {
+  const p = fixture();
+  p.sections[0].html = '<p style="font-family:Cambria;font-size:14pt;color:#203060;text-align:left;line-height:24px;margin-left:2cm;text-indent:-.5cm"><b>Parágrafo</b></p><p style="line-height:150%">Percentual</p>';
+  const xml = (await exported(p))["word/document.xml"];
+  assert.match(xml, /w:rFonts[^>]*Cambria/);
+  assert.match(xml, /w:sz w:val="28"/);
+  assert.match(xml, /w:color w:val="203060"/);
+  assert.match(xml, /w:line="360"[^>]*w:lineRule="exact"/);
+  assert.match(xml, /w:left="1134"[^>]*w:hanging="283"/);
+  assert.match(xml, /w:line="360"[^>]*w:lineRule="auto"/);
+});

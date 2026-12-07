@@ -1,15 +1,15 @@
-const CACHE_NAME = 'monofy-cache-v44';
+const CACHE_NAME = 'monofy-cache-v45';
 const ASSETS = [
   'index.html',
   'legacy-studio.html',
-  'hub.js?v=44',
+  'hub.js?v=45',
   'hub.css',
   'drive-sync.js',
   'manifest.json',
-  'academic.css?v=44',
-  'academic-core.js?v=44',
-  'academic-export.js?v=44',
-  'academic.js?v=44',
+  'academic.css?v=45',
+  'academic-core.js?v=45',
+  'academic-export.js?v=45',
+  'academic.js?v=45',
   'vendor/docx-9.7.1.js',
   'vendor/mammoth-1.8.0.js',
   'https://cdn.tailwindcss.com',
