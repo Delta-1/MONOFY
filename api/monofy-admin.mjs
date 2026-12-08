@@ -1,0 +1,37 @@
+import {readConfig,session,allowed,sameOrigin,prepare,asJson,goodModel,validApiKey,encryptKey,makeDb,readProvider} from '../server/monofy-control.mjs';
+async function response(db,row,offset=0,ready=false) {
+ const users=await db('monofy_app_users',{query:{select:'display_name,email,last_seen_at',order:'last_seen_at.desc,subject.asc',limit:51,offset}});
+ return {enabled:row?.enabled===true,configured:!!row?.key_ciphertext,model:row?.model||'',provider:'Gemini',ready,hasMore:users.length>50,
+  users:users.slice(0,50).map(x=>({displayName:x.display_name,email:x.email,lastSeenAt:x.last_seen_at}))};
+}
+export function makeAdmin(env=process.env,fetcher=fetch) {
+ return async(req,res)=>{
+  prepare(res);const c=readConfig(env);
+  if(!c)return res.status(503).json({error:'setup'});
+  if(!allowed(req,c))return res.status(403).json({error:'origin'});
+  const actor=session(req,c);
+  if(!actor)return res.status(401).json({error:'session'});
+  if(!actor.admin)return res.status(403).json({error:'role'});
+  try{
+   const db=makeDb(c,fetcher);
+   if(req.method==='GET'){
+    const raw=String(req.query?.offset||'0');if(!/^\d{1,7}$/.test(raw))return res.status(400).json({error:'offset'});
+    return res.status(200).json(await response(db,await readProvider(db),Number(raw),c.aiReady));
+   }
+   if(req.method!=='POST')return res.status(405).json({error:'method'});
+   if(!sameOrigin(req,c))return res.status(403).json({error:'origin'});
+   if(!asJson(req))return res.status(415).json({error:'format'});
+   const {enabled,model,apiKey}=req.body||{};
+   if(typeof enabled!=='boolean'||!goodModel(model)||(apiKey!==undefined&&!validApiKey(apiKey)))return res.status(400).json({error:'invalid_settings'});
+   if(!c.cryptoKey|| (enabled&&!c.aiReady))return res.status(503).json({error:'setup'});
+   const old=await readProvider(db);
+   if(enabled&&!apiKey&&!old?.key_ciphertext)return res.status(400).json({error:'missing_key'});
+   // Omission preserves any existing key, including during concurrent toggles.
+   if(apiKey)await db('monofy_app_ai',{method:'POST',query:{on_conflict:'id'},prefer:'resolution=merge-duplicates,return=minimal',
+     body:{id:1,model,enabled,key_ciphertext:encryptKey(c,apiKey),updated_at:new Date().toISOString()}});
+   else if(old)await db('monofy_app_ai',{method:'PATCH',query:{id:'eq.1'},prefer:'return=minimal',body:{model,enabled,updated_at:new Date().toISOString()}});
+   return res.status(200).json(await response(db,await readProvider(db),0,c.aiReady));
+  }catch{return res.status(503).json({error:'unavailable'});}
+ };
+}
+export default makeAdmin();

@@ -1,1 +1,15 @@
-{"name":"monofy-classico","private":true,"scripts":{"build":"node scripts/build-classico.mjs","check":"node --check colar-texto.js && node --check recuperar.js && npm run build && node --check dist/hub.js && node --check dist/sw.js"}}
+{
+  "name": "monofy-classico",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-classico.mjs",
+    "check": "node --check colar-texto.js && node --check recuperar.js && npm run build && node --check dist/hub.js && node --check dist/sw.js",
+    "test:account4": "node --test tests/monofy-account4.test.mjs"
+  },
+  "dependencies": {
+    "openid-client": "6.9.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.2"
+  }
+}

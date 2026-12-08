@@ -1,0 +1,31 @@
+.monofy-admin{--ma-bg:#fff;--ma-fg:#1e192a;--ma-dim:#5b5667;--ma-line:#e1dce8;--ma-accent:#5337ac;--ma-soft:#f2edff;color:var(--ma-fg);background:var(--ma-bg);width:min(740px,calc(100vw - 24px));max-width:100%;max-height:min(85vh,85dvh);padding:0;border:1px solid var(--ma-line);border-radius:20px;margin:auto;overflow:auto;font:inherit;box-shadow:0 15px 55px #1b102944}
+.dark .monofy-admin{--ma-bg:#22212a;--ma-fg:#f9f6fa;--ma-dim:#d2c8dc;--ma-line:#4b4555;--ma-accent:#a88eff;--ma-soft:#383048}
+.monofy-admin::backdrop{background:#16132270}
+.monofy-admin [hidden]{display:none!important}
+.ma-heading{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:1rem 1.25rem;border-bottom:1px solid var(--ma-line);position:sticky;top:0;background:var(--ma-bg);z-index:1}
+.ma-heading p{margin:0;color:var(--ma-dim);font-size:.72rem;font-weight:800;letter-spacing:.09em}
+.ma-heading h2{font-size:1.5rem;margin:0;font-weight:750}
+.monofy-admin button{cursor:pointer;border:1px solid var(--ma-line);border-radius:10px;min-height:44px;padding:.35rem .7rem;color:var(--ma-fg);font:inherit;font-weight:700;background:var(--ma-soft)}
+.monofy-admin button:disabled{opacity:.55;cursor:wait}
+.monofy-admin .ma-close{font-size:1.45rem;min-width:44px}
+.monofy-admin :focus-visible{outline:2px solid var(--ma-accent);outline-offset:2px}
+.ma-body{padding:1rem 1.25rem}
+.ma-body h3{font-size:1.1rem;font-weight:800;margin:0}
+.ma-status{margin:0 0 .8rem;padding:.55rem .7rem;border-radius:10px;background:var(--ma-soft);font-size:.88rem}
+.ma-status[data-kind=error]{font-weight:700}
+.ma-help{font-size:.85rem;color:var(--ma-dim);margin:.25rem 0 .65rem}
+.monofy-admin form{display:flex;flex-direction:column;gap:.45rem}
+.monofy-admin label{font-size:.85rem;font-weight:750}
+.ma-toggle{display:flex;align-items:center;min-height:40px;gap:.6rem}
+.ma-toggle input{accent-color:var(--ma-accent);width:18px;height:18px}
+.monofy-admin input:not([type=checkbox]){min-height:44px;width:100%;border:1px solid var(--ma-line);padding:.4rem .65rem;border-radius:10px;background:var(--ma-bg);color:var(--ma-fg)}
+.monofy-admin .ma-primary{align-self:start;background:var(--ma-accent);color:#fff}
+.dark .monofy-admin .ma-primary{color:#211333}
+.ma-users{margin-top:1.3rem;border-top:1px solid var(--ma-line);padding-top:1rem}
+.ma-scroll{overflow:auto}
+.monofy-admin table{border-collapse:collapse;width:100%;min-width:390px;text-align:left;font-size:.82rem}
+.monofy-admin th,.monofy-admin td{padding:.3rem .55rem;border-bottom:1px solid var(--ma-line);overflow-wrap:anywhere}
+.monofy-admin th{color:var(--ma-dim);font-weight:750}
+@media print{.monofy-admin{display:none!important}}
+.ma-pages{display:flex;align-items:center;justify-content:space-between;gap:.35rem;margin-top:.65rem;font-size:.82rem}
+

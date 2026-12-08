@@ -1,0 +1,106 @@
+(() => {
+  const path='/api/monofy-admin';
+  const dialog=document.createElement('dialog');
+  dialog.className='monofy-admin';
+  dialog.setAttribute('aria-labelledby','monofy-admin-title');
+  dialog.innerHTML=`<header class="ma-heading"><div><p>MONOFY · LINKY</p><h2 id="monofy-admin-title">Administração</h2></div><button type="button" class="ma-close" aria-label="Fechar">×</button></header>
+    <div class="ma-body"><p class="ma-status" role="status"></p>
+      <form hidden autocomplete="off"><h3>IA compartilhada</h3><p class="ma-help">Uma chave para a conta do Monofy. A chave fica no servidor e nunca aparece neste painel depois de salva.</p>
+        <label class="ma-toggle"><input type="checkbox" name="enabled"> Ativar IA compartilhada</label>
+        <label for="ma-model">Modelo Gemini</label><input id="ma-model" name="model" type="text" placeholder="Ex.: gemini-3.5-flash-lite" pattern="gemini-[a-zA-Z0-9.-]{2,80}" maxlength="87" required>
+        <label for="ma-key">Nova chave de API</label><input id="ma-key" name="apiKey" type="password" autocomplete="new-password" maxlength="512" spellcheck="false" autocapitalize="off">
+        <p class="ma-help ma-key-state"></p><button type="submit" class="ma-primary">Salvar configuração</button>
+      </form>
+      <section hidden class="ma-users"><h3>Usuários</h3><p class="ma-help ma-count"></p><div class="ma-scroll"><table><thead><tr><th scope="col">Nome</th><th scope="col">E-mail da conta</th><th scope="col">Último acesso</th></tr></thead><tbody></tbody></table></div><nav class="ma-pages" aria-label="Páginas de usuários"><button type="button" class="ma-prev">Anterior</button><span class="ma-page" aria-live="polite"></span><button type="button" class="ma-next">Próxima</button></nav></section>
+    </div>`;
+  document.body.append(dialog);
+  const q=s=>dialog.querySelector(s);
+  const form=q('form'), users=q('.ma-users'), status=q('.ma-status');
+  const enabled=q('[name=enabled]'), model=q('[name=model]'), key=q('[name=apiKey]');
+  const submit=q('[type=submit]'), rows=q('tbody');
+  const prev=q('.ma-prev'), nextPage=q('.ma-next');
+  let offset=0;
+  let saved=null, active=null, revision=0, trigger=null;
+  const message=(text,kind='')=>{status.textContent=text;status.dataset.kind=kind;};
+  const clear=()=>{saved=null;form.hidden=users.hidden=true;enabled.checked=false;model.value='';key.value='';rows.replaceChildren();};
+  function prettyDate(value){
+    const x=new Date(value||NaN);
+    if(!Number.isFinite(x.valueOf()))return '—';
+    return new Intl.DateTimeFormat(document.documentElement.lang||'pt-BR',{dateStyle:'short',timeStyle:'short'}).format(x);
+  }
+  function display(data){
+    if(!data||typeof data.enabled!=='boolean'||typeof data.configured!=='boolean'||typeof data.model!=='string'||!Array.isArray(data.users))throw Error('invalid');
+    saved={configured:data.configured,hasMore:data.hasMore===true};
+    enabled.checked=data.enabled;
+    model.value=data.model;
+    key.value='';
+    q('.ma-key-state').textContent=data.configured?'Já existe uma chave salva. Deixe em branco para mantê-la.':'Nenhuma chave configurada. Informe uma nova para habilitar.';
+    form.hidden=users.hidden=false;
+    const list=data.users.slice(0,50);
+    q('.ma-page').textContent='Página '+(Math.floor(offset/50)+1);
+    prev.disabled=offset===0;
+    nextPage.disabled=!saved.hasMore;
+    q('.ma-count').textContent=list.length===0?'Nenhuma conta registrada.':list.length+' '+(list.length===1?'conta exibida.':'contas exibidas.');
+    const items=list.map(user=>{
+      const tr=document.createElement('tr');
+      for(const value of [user?.displayName||'—',user?.email||'—',prettyDate(user?.lastSeenAt)]){
+        const td=document.createElement('td');td.textContent=String(value);tr.append(td);
+      }
+      return tr;
+    });
+    rows.replaceChildren(...items);
+  }
+  const errors={
+    401:'Entre com sua conta Linky para acessar a administração.',
+    403:'A administração está disponível somente para a conta proprietária.',
+    503:'A administração ainda não está conectada ao servidor do Monofy.',
+    429:'Muitas tentativas. Aguarde um pouco e tente novamente.'
+  };
+  async function request(data, nextOffset=0){
+    active?.abort();
+    active=new AbortController();
+    const id=++revision;
+    const write=!!data;
+    submit.disabled=prev.disabled=nextPage.disabled=true; form.setAttribute('aria-busy','true');
+    message(write?'Salvando configuração…':'Verificando acesso administrativo…');
+    try{
+      const res=await fetch(write?path:path+'?offset='+nextOffset,{method:write?'POST':'GET',cache:'no-store',credentials:'same-origin',redirect:'error',
+        headers:{Accept:'application/json',...(write?{'Content-Type':'application/json'}:{})},
+        ...(write?{body:JSON.stringify(data)}:{}),signal:active.signal});
+      if(!dialog.open||id!==revision)return;
+      if(!res.ok){
+        if([401,403,503].includes(res.status))clear();
+        message(errors[res.status]||(write?'Não foi possível salvar a configuração.':'Não foi possível carregar o painel.'),'error');
+        return;
+      }
+      const payload=await res.json();
+      if(!dialog.open||id!==revision)return;
+      offset=write?0:nextOffset;
+      display(payload);
+      message(write?'Configuração salva.':'Acesso administrativo confirmado.',write?'ok':'');
+    }catch(_){
+      if(dialog.open&&id===revision)message(write?'Não foi possível confirmar o salvamento. Abra o painel novamente para conferir.':'Não foi possível verificar o acesso. Por segurança, os dados continuam ocultos.','error');
+    }finally{if(id===revision){active=null;submit.disabled=false;prev.disabled=offset===0;nextPage.disabled=!saved?.hasMore;form.removeAttribute('aria-busy');}}
+  }
+  prev.onclick=()=>{if(!prev.disabled)void request(null,Math.max(0,offset-50));};
+  nextPage.onclick=()=>{if(!nextPage.disabled)void request(null,offset+50);};
+  form.addEventListener('submit',e=>{
+    e.preventDefault(); if(!saved||submit.disabled)return;
+    const nextKey=key.value.trim();
+    const next={enabled:enabled.checked,model:model.value.trim()};
+    key.value='';
+    if(next.enabled&&!saved.configured&&!nextKey){message('Informe a chave antes de ativar a IA.','error');key.focus();return;}
+    if(nextKey)next.apiKey=nextKey;
+    void request(next);
+  });
+  q('.ma-close').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{
+    active?.abort();active=null;revision++;clear();trigger?.focus({preventScroll:true});
+  });
+  window.monofyOpenAdmin=()=>{
+    if(dialog.open)return;
+    trigger=document.activeElement;
+    clear();dialog.showModal();q('.ma-close').focus();void request();
+  };
+})();
+
