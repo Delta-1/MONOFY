@@ -8,6 +8,8 @@ const edit=async(file,changes)=>{
  await writeFile('dist/'+file,data);
 };
 await edit('index.html',[
+ ['href="hub.css"','href="hub.css?v=classic-2"'],
+ ['id="hub-screen" class=','id="hub-screen" role="region" aria-label="Início do Monofy" tabindex="0" class='],
  ['https://unpkg.com/docx@9.7.1/dist/index.umd.cjs','vendor/docx-9.7.1.js'],
  ['https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js','vendor/mammoth-1.8.0.js'],
  ['src="hub.js?v=43"','src="hub.js?v=classic-1"'],
@@ -16,6 +18,7 @@ await edit('index.html',[
 ]);
 await edit('hub.js', [['O que vamos criar hoje?</p>', "O que vamos criar hoje?</p>' +\n'<button type=\"button\" onclick=\"monofyPaste()\" class=\"mb-5 px-4 py-2 rounded-xl text-sm font-semibold bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300\">Colar texto</button>"]]);
 await edit('sw.js',[
+ ["'hub.css'","'hub.css?v=classic-2'"],
  ['monofy-cache-v43','monofy-cache-classic-1'],
  ['hub.js?v=43','hub.js?v=classic-1'],
  ["  'index.html',","  'index.html',\n  'colar-texto.js',\n  'vendor/docx-9.7.1.js',"],

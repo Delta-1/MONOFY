@@ -5,7 +5,26 @@
     inset: 0;
     z-index: 150;
     transition: opacity 0.45s ease;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y pinch-zoom;
+    -webkit-overflow-scrolling: touch;
+    --hub-scroll-thumb: #7c68ce;
+    --hub-scroll-track: #eeebf6;
+}
+
+.dark #hub-screen { --hub-scroll-thumb: #aa97f1; --hub-scroll-track: #252337; }
+#hub-screen > main { padding-bottom: max(2rem, calc(1.25rem + env(safe-area-inset-bottom, 0px))); }
+#hub-screen:focus-visible { outline: 2px solid var(--hub-scroll-thumb); outline-offset: -2px; }
+#hub-screen::-webkit-scrollbar { width: 10px; }
+#hub-screen::-webkit-scrollbar-track { background: var(--hub-scroll-track); }
+#hub-screen::-webkit-scrollbar-thumb { background: var(--hub-scroll-thumb); border: 2px solid var(--hub-scroll-track); border-radius: 999px; }
+@supports not selector(::-webkit-scrollbar) {
+    #hub-screen { scrollbar-width: thin; scrollbar-color: var(--hub-scroll-thumb) var(--hub-scroll-track); }
+}
+@media (forced-colors: active) {
+    #hub-screen { scrollbar-width: auto; scrollbar-color: auto; --hub-scroll-thumb: ButtonText; --hub-scroll-track: Canvas; }
 }
 
 /* Garante o recorte de linhas mesmo se o plugin line-clamp do Tailwind não estiver ativo */
