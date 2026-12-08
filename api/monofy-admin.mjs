@@ -21,13 +21,15 @@ export function makeAdmin(env=process.env,fetcher=fetch) {
    if(req.method!=='POST')return res.status(405).json({error:'method'});
    if(!sameOrigin(req,c))return res.status(403).json({error:'origin'});
    if(!asJson(req))return res.status(415).json({error:'format'});
-   const {enabled,model,apiKey}=req.body||{};
+   const {enabled,model,apiKey,verifyOnly}=req.body||{};
    if(typeof enabled!=='boolean'||!goodModel(model)||(apiKey!==undefined&&!validApiKey(apiKey)))return res.status(400).json({error:'invalid_settings'});
-   if(!c.cryptoKey|| (enabled&&!c.aiReady))return res.status(503).json({error:'setup'});
+   if(!c.cryptoKey)return res.status(503).json({error:'setup'});
+   if(enabled&&!c.aiReady&&!verifyOnly)return res.status(422).json({error:'activation_not_ready'});
    const old=await readProvider(db);
    if(enabled&&!apiKey&&!old?.key_ciphertext)return res.status(400).json({error:'missing_key'});
    const candidate=apiKey|| (old?.key_ciphertext?decryptKey(c,old.key_ciphertext):null);
-   if(candidate&&(apiKey||model!==old?.model||enabled)){
+   if(verifyOnly&&!candidate)return res.status(400).json({error:'missing_key'});
+   if(candidate&&(verifyOnly||apiKey||model!==old?.model||enabled)){
     if(!validApiKey(candidate))return res.status(400).json({error:'invalid_key'});
     let check;
     try{check=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model,{method:'GET',redirect:'error',headers:{'x-goog-api-key':candidate},signal:AbortSignal.timeout(7000)});}
@@ -39,11 +41,14 @@ export function makeAdmin(env=process.env,fetcher=fetch) {
     const info=await check.json();
     if(!Array.isArray(info.supportedGenerationMethods)||!info.supportedGenerationMethods.includes('generateContent'))return res.status(422).json({error:'model_unavailable'});
    }
+   if(verifyOnly)return res.status(200).json({verified:true});
    // Omission preserves any existing key, including during concurrent toggles.
    if(apiKey)await db('monofy_app_ai',{method:'POST',query:{on_conflict:'id'},prefer:'resolution=merge-duplicates,return=minimal',
      body:{id:1,model,enabled,key_ciphertext:encryptKey(c,apiKey),updated_at:new Date().toISOString()}});
    else if(old)await db('monofy_app_ai',{method:'PATCH',query:{id:'eq.1'},prefer:'return=minimal',body:{model,enabled,updated_at:new Date().toISOString()}});
-   return res.status(200).json(await response(db,await readProvider(db),0,c.aiReady));
+   const persisted=await readProvider(db);
+   if((apiKey||old)&&(!persisted?.key_ciphertext||persisted.model!==model||persisted.enabled!==enabled))return res.status(503).json({error:'storage_unconfirmed'});
+   return res.status(200).json(await response(db,persisted,0,c.aiReady));
   }catch{return res.status(503).json({error:'unavailable'});}
  };
 }
