@@ -27,3 +27,4 @@
 .monofy-admin th,.monofy-admin td{padding:.3rem .55rem;border-bottom:1px solid var(--ma-line);overflow-wrap:anywhere}
 .monofy-admin th{color:var(--ma-dim);font-weight:750}
 @media print{.monofy-admin{display:none!important}}
+.ma-pages{display:flex;align-items:center;justify-content:space-between;gap:.35rem;margin-top:.65rem;font-size:.82rem}
