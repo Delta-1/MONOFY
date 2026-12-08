@@ -147,6 +147,7 @@
       state.slides=[newSlideObj('cover')];state.activeSlideId=state.slides[0].id;
       saveDocumentToHistory(title,sections,[],unsavedNoteId);
       project={id:unsavedNoteId,data};
+      if(typeof monofyUpdateCurrentEntry==='function')monofyUpdateCurrentEntry({academicSetup:data});
       unsavedNoteId=null;
       window.hubOpenEditor();updateCoverPage();renderSections();updateWatermarkButtonUI();syncWatermarkRemovedClass();resetAssistantChat();
       for(const type of ['word','pdf','txt'])id('btn-export-'+type).disabled=false;
@@ -159,17 +160,19 @@
     const blocks=Array.from(document.querySelectorAll('#generated-content .apa-content'));
     const draft=blocks.map(el=>el.innerText).join('\n').trim();
     const refs=readNote(activeNoteId).slice(0,4500);
-    let d={title:id('in-title').value,rascunho:draft.slice(0,6500),referencias:refs};
-    if(project&&project.id===activeNoteId){
+    const entry=typeof monofyCurrentHistoryEntry==='function'?monofyCurrentHistoryEntry():null;
+    const setup=entry?.academicSetup||(project&&project.id===activeNoteId?project.data:null);
+    let d={title:id('in-title').value,tipo:setup?.tipo||entry?.type||'Monografia',paginas:setup?.paginas||'',disciplina:id('in-subject')?.value||'',instituicao:id('in-university')?.value||'',rascunho:draft.slice(0,18000),referencias:refs};
+    if(setup){
       let available=totalLimit-d.rascunho.length-refs.length;
-      d={...project.data,...d,referencias:refs,materiais:project.data.materiais.map(x=>{
+      d={...setup,...d,referencias:refs,materiais:(setup.materiais||[]).map(x=>{
         const trecho=x.trecho.slice(0,Math.max(0,available));available-=trecho.length;return {arquivo:x.arquivo,trecho};
       }).filter(x=>x.trecho)};
     }
     return d;
   };
   window.monofyUiContextKey=()=>{
-    try{return activeNoteId||state.generatedSections.map(s=>s.id).slice(0,1).join('')||'';}catch{return '';}
+    try{return (typeof monofyOpenHistoryId!=='undefined'&&monofyOpenHistoryId)||activeNoteId||'';}catch{return '';}
   };
 })();
 
