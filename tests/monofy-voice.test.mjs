@@ -115,3 +115,16 @@ test('release precedes ending the response; admissions map to distinct causes',a
   assert.equal(output.status,expectedStatus);assert.equal(output.d.error,expectedCode);assert.deepEqual(safeLogs,[expectedLog]);
  }
 });
+
+test('owner override is server derived; client ownership claim is ignored',async()=>{
+ const attempt={...body,admin:true,p_owner_email:env.MONOFY_OWNER_EMAIL};
+ const owner=await call(ttsEnv,{body:attempt});
+ const ownerArg=owner.calls.find(x=>x.url.includes('monofy_app_admit_ai_voice'));
+ assert.equal(ownerArg.body.p_owner_email,env.MONOFY_OWNER_EMAIL);
+ const other=seal(cfg.sessionKey,SESSION,{...identity,email:'student@example.com',subject:'b'.repeat(64)});
+ const student=await call({...ttsEnv,MONOFY_ACCOUNTS_OPEN:'true',MONOFY_ADULT_AI_AUDIENCE_READY:'true'},{headers:{...headers,cookie:SESSION+'='+other},body:attempt});
+ assert.equal(student.status,200);
+ const studentArg=student.calls.find(x=>x.url.includes('monofy_app_admit_ai_voice'));
+ assert.equal(studentArg.body.p_owner_email,null);
+ assert.equal(studentArg.body.p_subject,'b'.repeat(64));
+});

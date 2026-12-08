@@ -106,7 +106,9 @@ export function makeVoice(env=process.env,fetcher=fetch,log=reason=>console.info
    if(!settings?.enabled||!goodModel(settings.model))return res.status(503).json({error:'disabled'});
    const key=decryptKey(c,settings.key_ciphertext);
    if(!validApiKey(key))return res.status(503).json({error:'setup'});
-   const admit=await db('rpc/monofy_app_admit_ai',{method:'POST',body:{p_subject:user.subject,p_request:requestId}});
+   const admit=await db('rpc/monofy_app_admit_ai_voice',{method:'POST',body:{
+    p_subject:user.subject,p_request:requestId,p_owner_email:user.admin&&user.email===c.owner?c.owner:null
+   }});
    if(admit!=='accepted'){
     if(admit!=='busy'&&admit!=='quota'){log('admission_unavailable');return await finish(503,{error:'unavailable'});}
     log(admit==='busy'?'admission_busy':'admission_quota');res.setHeader('Retry-After',admit==='busy'?'8':'45');return await finish(429,{error:admit});
