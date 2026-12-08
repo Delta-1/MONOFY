@@ -23,7 +23,7 @@ function mock({ttsOk=true,limit=false}={}){
   if(href.includes('/monofy_app_ai?'))return Response.json([{enabled:true,model:'gemini-model',key_ciphertext:encryptKey(cfg,fakeGemini)}]);
   if(href.includes('/rpc/monofy_app_admit_ai'))return Response.json(limit?'quota':'accepted');
   if(href.includes('/monofy_app_ai_leases?'))return new Response(null,{status:204});
-  if(href.includes('generativelanguage.googleapis.com'))return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'O objetivo explica o que queremos estudar.'})}]}}]});
+  if(href.includes('generativelanguage.googleapis.com'))return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'O objetivo explica o que queremos estudar.',searchKeywords:'glucose metabolism insulin resistance'})}]}}]});
   if(href.includes('api.crossref.org'))return Response.json({message:{items:[{DOI:'10.1000/ejemplo',title:['Ref da pesquisa'],issued:{'date-parts':[[2020]]}}]}});
   if(href.includes('elevenlabs.io'))return ttsOk?new Response(mp3,{headers:{'content-type':'audio/mpeg'}}):new Response(sentinel,{status:401});
   throw new Error('unexpected destination');
@@ -64,11 +64,13 @@ test('mute, outages, and usage limit stay truthful',async()=>{
  const denied=await call(ttsEnv,{},mock({limit:true}));assert.equal(denied.status,429);assert.equal(denied.calls.some(x=>x.url.includes('googleapis.com')||x.url.includes('elevenlabs.io')),false);
 });
 
-test('only opt-in, valid topic reaches Crossref; returned links use DOI resolver',async()=>{
- const off=await call(env,{});assert.equal(off.calls.some(x=>x.url.includes('crossref.org')),false);
- const on=await call(env,{body:{...body,sourceQuery:'Metabolismo da glicose'}});
- const req=on.calls.find(x=>x.url.includes('crossref.org'));assert.equal(new URL(req.url).searchParams.get('query.bibliographic'),'Metabolismo da glicose');
- assert.equal(on.body.sources[0].url,'https://doi.org/10.1000/ejemplo');
- const invalid=await call(env,{body:{...body,sourceQuery:'user@example.com'}});
- assert.equal(invalid.calls.some(x=>x.url.includes('crossref.org')),false);
+
+test('reviewable terms based on opted-in topics, without external lookup or muted output',async()=>{
+ const off=await call(env,{});assert.equal(off.body.suggestedQuery,null);assert.equal(off.calls.some(x=>x.url.includes('crossref.org')),false);
+ const on=await call(env,{body:{...body,suggestSources:true,project:{...body.project,topics:['Resistência à insulina']}}});
+ assert.equal(on.body.suggestedQuery,'glucose metabolism insulin resistance');assert.equal(on.calls.some(x=>x.url.includes('crossref.org')),false);
+ const gemini=on.calls.find(x=>x.url.includes('googleapis.com'));
+ const sent=JSON.parse(gemini.body.contents[0].parts[0].text);
+ assert.deepEqual(sent.project.topics,['Resistência à insulina']);
+ const noProject=await call(env,{body:{...body,suggestSources:true,project:null}});assert.equal(noProject.body.suggestedQuery,null);
 });
