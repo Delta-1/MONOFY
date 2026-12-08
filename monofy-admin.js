@@ -73,15 +73,17 @@
         ...(write?{body:JSON.stringify(data)}:{}),signal:active.signal});
       if(!dialog.open||id!==revision)return;
       if(!res.ok){
-        if([401,403,503].includes(res.status))clear();
-        message(errors[res.status]||(write?'Não foi possível salvar a configuração.':'Não foi possível carregar o painel.'),'error');
+        const failure=await res.json().catch(()=>({}));
+        const reasons={key_rejected:'O Google rejeitou a chave (401/403). Verifique as permissões no AI Studio.',model_unavailable:'O modelo não está disponível para esta chave. Escolha outro.',provider_quota:'Limite do Google atingido. Tente novamente depois.',key_or_model_invalid:'O Google não reconheceu a chave ou o modelo.',invalid_key:'Formato inválido de chave.',invalid_settings:'Confira o formato da chave e do modelo.',provider_unavailable:'Não foi possível consultar o Google. Tente novamente.'};
+        if([401,403].includes(res.status))clear();
+        message(reasons[failure.error]||errors[res.status]||(write?'Não foi possível salvar a configuração.':'Não foi possível carregar o painel.'),'error');
         return;
       }
       const payload=await res.json();
       if(!dialog.open||id!==revision)return;
       offset=write?0:nextOffset;
       display(payload);
-      message(write?'Configuração salva.':'Acesso administrativo confirmado.',write?'ok':'');
+      message(write?'Configuração salva com sucesso. Se uma chave foi informada, o Google confirmou o acesso ao modelo.':'Acesso administrativo confirmado.',write?'ok':'');
     }catch(_){
       if(dialog.open&&id===revision)message(write?'Não foi possível confirmar o salvamento. Abra o painel novamente para conferir.':'Não foi possível verificar o acesso. Por segurança, os dados continuam ocultos.','error');
     }finally{if(id===revision){active=null;submit.disabled=false;prev.disabled=offset===0;nextPage.disabled=!saved?.hasMore;form.removeAttribute('aria-busy');}}
@@ -92,7 +94,6 @@
     e.preventDefault(); if(!saved||submit.disabled)return;
     const nextKey=key.value.trim();
     const next={enabled:enabled.checked,model:model.value.trim()};
-    key.value='';
     if(next.enabled&&!saved.configured&&!nextKey){message('Informe a chave antes de ativar a IA.','error');key.focus();return;}
     if(nextKey)next.apiKey=nextKey;
     void request(next);
