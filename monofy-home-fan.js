@@ -1,71 +1,46 @@
 (() => {
   'use strict';
-  const screenshots=[
-    ['Estúdio de escrita','studio.webp'],
-    ['Editor de slides','slides.webp'],
-    ['Monografia de exemplo','monografia.webp'],
-    ['Chat da Uí','ui.webp']
-  ];
-  const ui=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
+  const files=['studio.webp','slides.webp','monografia.webp','ui.webp'];
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let active=null;
   function mount(hero){
-    let timer=null,index=0,manualPause=false,visible=true,hovered=false,focused=false;
-    const gallery=ui('div','mu-fan');
-    gallery.setAttribute('aria-hidden','true');
-    const controls=ui('div','mu-fan-controls');
-    controls.setAttribute('role','group');controls.setAttribute('aria-label','Prévias do Monofy');
-    const status=ui('span','mu-fan-sr');status.setAttribute('aria-live','polite');
-    const make=(label,text)=>{const b=ui('button','',text);b.type='button';b.setAttribute('aria-label',label);return b;};
-    const prev=make('Prévia anterior','‹'),next=make('Próxima prévia','›'),toggle=make('Pausar rotação','Ⅱ');
-    controls.append(prev,toggle,next,status);
-    hero.prepend(gallery);hero.append(controls);
-    const cards=screenshots.map(([label,src])=>{
-      const card=ui('figure','mu-fan-card'),img=ui('img','');
-      img.alt='';img.decoding='async';img.width=960;img.height=600;
-      card.append(img);gallery.append(card);
-      return {card,img,label,src};
+    let timer=null,index=0,paused=false,visible=true,hover=false,focus=false;
+    const gallery=document.createElement('div');gallery.className='mu-fan';gallery.setAttribute('aria-hidden','true');
+    const pause=document.createElement('button');pause.type='button';pause.className='mu-fan-pause';pause.hidden=true;
+    hero.prepend(gallery);hero.append(pause);
+    const items=files.map(file=>{
+      const card=document.createElement('figure'),img=document.createElement('img');
+      card.className='mu-fan-card';img.alt='';img.decoding='async';img.width=960;img.height=600;
+      card.append(img);gallery.append(card);return {file,card,img};
     });
     let available=[];
-    function render(announce){
-      const len=available.length;
-      if(!len){controls.hidden=true;return;}
-      index=((index%len)+len)%len;
-      const order=[index,(index+1)%len,(index+len-1)%len,(index+2)%len];
-      for(const item of cards)item.card.dataset.position='';
-      if(len>3)available[order[3]].card.dataset.position='rear';
-      if(len>2)available[order[2]].card.dataset.position='left';
-      if(len>1)available[order[1]].card.dataset.position='right';
-      available[index].card.dataset.position='front';
-      controls.hidden=len<2;
-      gallery.classList.toggle('mu-fan-ready',len>0);
-      if(announce)status.textContent=available[index].label+' ('+(index+1)+' de '+len+')';
+    function paint(){
+      if(!available.length)return;
+      index=(index+available.length)%available.length;
+      items.forEach(item=>item.card.removeAttribute('data-position'));
+      if(available.length>3)available[(index+2)%available.length].card.dataset.position='rear';
+      if(available.length>2)available[(index+available.length-1)%available.length].card.dataset.position='left';
+      if(available.length>1)available[(index+1)%available.length].card.dataset.position='right';
+      available[index].card.dataset.position='front';gallery.classList.add('mu-fan-ready');
     }
     function schedule(){
       clearInterval(timer);timer=null;
-      toggle.hidden=motion.matches;
-      if(toggle.dataset.paused!==String(manualPause)){
-        toggle.dataset.paused=String(manualPause);
-        toggle.innerHTML=manualPause?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6v12m6-12v12"/></svg>';
-      }
-      toggle.setAttribute('aria-label',manualPause?'Reproduzir rotação':'Pausar rotação');
-      if(!manualPause&&!motion.matches&&!document.hidden&&visible&&!hovered&&!focused&&available.length>1){
-        timer=setInterval(()=>{index++;render(false);},6500);
-      }
+      pause.hidden=motion.matches||available.length<2;
+      const label=paused?'Retomar animação das prévias':'Pausar animação das prévias';
+      if(pause.textContent!==label)pause.textContent=label;
+      if(!paused&&!motion.matches&&!document.hidden&&visible&&!hover&&!focus&&available.length>1)
+        timer=setInterval(()=>{index++;paint();},5500);
     }
-    controls.hidden=true;
-    for(const item of cards){
-      item.img.addEventListener('load',()=>{const current=available[index];available=cards.filter(c=>c.img.complete&&c.img.naturalWidth>0);index=current?available.indexOf(current):0;render(false);schedule();},{once:true});
+    for(const item of items){
+      item.img.addEventListener('load',()=>{const current=available[index];available=items.filter(x=>x.img.complete&&x.img.naturalWidth);index=current?Math.max(0,available.indexOf(current)):0;paint();schedule();},{once:true});
       item.img.addEventListener('error',()=>item.card.remove(),{once:true});
-      item.img.src='monofy-previews/'+item.src;
+      item.img.src='monofy-previews/'+item.file;
     }
-    prev.onclick=()=>{index--;render(true);schedule();};
-    next.onclick=()=>{index++;render(true);schedule();};
-    toggle.onclick=()=>{manualPause=!manualPause;schedule();};
-    hero.addEventListener('pointerenter',()=>{hovered=true;schedule();});
-    hero.addEventListener('pointerleave',()=>{hovered=false;schedule();});
-    controls.addEventListener('focusin',()=>{focused=true;schedule();});
-    controls.addEventListener('focusout',e=>{if(!controls.contains(e.relatedTarget)){focused=false;schedule();}});
+    pause.onclick=()=>{paused=!paused;schedule();};
+    hero.addEventListener('pointerenter',()=>{hover=true;schedule();});
+    hero.addEventListener('pointerleave',()=>{hover=false;schedule();});
+    hero.addEventListener('focusin',()=>{focus=true;schedule();});
+    hero.addEventListener('focusout',e=>{if(!hero.contains(e.relatedTarget)){focus=false;schedule();}});
     const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting===true;schedule();},{threshold:0.2}):null;
     observer?.observe(hero);
     document.addEventListener('visibilitychange',schedule);motion.addEventListener('change',schedule);
@@ -78,6 +53,5 @@
     if(active?.hero===hero)return;
     active?.dispose();active=hero?mount(hero):null;
   }
-  new MutationObserver(update).observe(root,{childList:true,subtree:true});
-  update();
+  new MutationObserver(update).observe(root,{childList:true,subtree:true});update();
 })();
