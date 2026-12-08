@@ -6,7 +6,7 @@ export function readConfig(e){
  const dbUrl=e.MONOFY_DB_URL,dbKey=e.MONOFY_DB_SERVER_KEY;
  if(!sessionKey||!owner||!e.MONOFY_LINKY_CLIENT_ID||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(dbUrl||'')||typeof dbKey!=='string'||dbKey.length<25)return null;
  return {origin:ORIGIN,sessionKey,cryptoKey,owner,client:e.MONOFY_LINKY_CLIENT_ID,dbUrl,dbKey,
-  open:e.MONOFY_ACCOUNTS_OPEN==='true',aiReady:e.MONOFY_ADULT_AI_AUDIENCE_READY==='true'&&!!cryptoKey};
+  open:e.MONOFY_ACCOUNTS_OPEN==='true',aiReady:!!cryptoKey&&(e.MONOFY_ACCOUNTS_OPEN!=='true'||e.MONOFY_ADULT_AI_AUDIENCE_READY==='true')};
 }
 export function readCookie(req,c,k,seconds) {
  const pairs=String(req.headers.cookie||'').split(';').map(s=>s.trim().split('='));
