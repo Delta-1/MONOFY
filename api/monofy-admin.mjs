@@ -1,4 +1,4 @@
-import {readConfig,session,allowed,sameOrigin,prepare,asJson,goodModel,validApiKey,encryptKey,makeDb,readProvider} from '../server/monofy-control.mjs';
+import {readConfig,session,allowed,sameOrigin,prepare,asJson,goodModel,validApiKey,encryptKey,decryptKey,makeDb,readProvider} from '../server/monofy-control.mjs';
 async function response(db,row,offset=0,ready=false) {
  const users=await db('monofy_app_users',{query:{select:'display_name,email,last_seen_at',order:'last_seen_at.desc,subject.asc',limit:51,offset}});
  return {enabled:row?.enabled===true,configured:!!row?.key_ciphertext,model:row?.model||'',provider:'Gemini',ready,hasMore:users.length>50,
@@ -26,6 +26,19 @@ export function makeAdmin(env=process.env,fetcher=fetch) {
    if(!c.cryptoKey|| (enabled&&!c.aiReady))return res.status(503).json({error:'setup'});
    const old=await readProvider(db);
    if(enabled&&!apiKey&&!old?.key_ciphertext)return res.status(400).json({error:'missing_key'});
+   const candidate=apiKey|| (old?.key_ciphertext?decryptKey(c,old.key_ciphertext):null);
+   if(candidate&&(apiKey||model!==old?.model||enabled)){
+    if(!validApiKey(candidate))return res.status(400).json({error:'invalid_key'});
+    let check;
+    try{check=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model,{method:'GET',redirect:'error',headers:{'x-goog-api-key':candidate},signal:AbortSignal.timeout(7000)});}
+    catch{return res.status(502).json({error:'provider_unavailable'});}
+    if(!check.ok){
+     const error=check.status===401||check.status===403?'key_rejected':check.status===404?'model_unavailable':check.status===429?'provider_quota':check.status===400?'key_or_model_invalid':'provider_unavailable';
+     return res.status(422).json({error});
+    }
+    const info=await check.json();
+    if(!Array.isArray(info.supportedGenerationMethods)||!info.supportedGenerationMethods.includes('generateContent'))return res.status(422).json({error:'model_unavailable'});
+   }
    // Omission preserves any existing key, including during concurrent toggles.
    if(apiKey)await db('monofy_app_ai',{method:'POST',query:{on_conflict:'id'},prefer:'resolution=merge-duplicates,return=minimal',
      body:{id:1,model,enabled,key_ciphertext:encryptKey(c,apiKey),updated_at:new Date().toISOString()}});
