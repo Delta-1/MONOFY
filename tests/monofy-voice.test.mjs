@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {makeVoice} from '../api/monofy-voice.mjs';
+import {seal} from '../server/account-security.mjs';
+import {SESSION,readConfig,encryptKey} from '../server/monofy-control.mjs';
+
+const seed=Buffer.alloc(32,42).toString('base64url');
+const env={MONOFY_SESSION_KEY:seed,MONOFY_AI_KEY_ENCRYPTION:seed,MONOFY_OWNER_EMAIL:'owner@example.com',
+ MONOFY_LINKY_CLIENT_ID:'test',MONOFY_DB_URL:'https://aaaaaaaaaaaaaaaaaaaa.supabase.co',MONOFY_DB_SERVER_KEY:'sb_secret_'+'a'.repeat(25)};
+const ttsEnv={...env,MONOFY_ELEVENLABS_API_KEY:'mock_'+'a'.repeat(25)};
+const fakeGemini='mock_gemini_'+'a'.repeat(25);
+const cfg=readConfig(env);
+const identity={subject:'a'.repeat(64),email:env.MONOFY_OWNER_EMAIL,displayName:'Owner'};
+const headers={host:'monofy.uwy.app',origin:'https://monofy.uwy.app','content-type':'application/json',cookie:SESSION+'='+seal(cfg.sessionKey,SESSION,identity)};
+const body={turns:[{role:'student',text:'Explique o tema.'}],project:{title:'Exemplo',disciplina:'Pesquisa',rascunho:'trecho escolhido',secreto:'não enviar'},language:'pt-BR',audio:true};
+const sentinel='Não configurado';
+const mp3=Uint8Array.of(73,68,51,0,0,0,0,0,0,0);
+const voice='2X9Z76WMMBAwEqPIZQjd';
+function mock({ttsOk=true,limit=false}={}){
+ const calls=[];
+ const fetcher=async(url,opts)=>{
+  const href=String(url);calls.push({url:href,method:opts.method,body:opts.body&&JSON.parse(opts.body)});
+  if(href.includes('/monofy_app_ai?'))return Response.json([{enabled:true,model:'gemini-model',key_ciphertext:encryptKey(cfg,fakeGemini)}]);
+  if(href.includes('/rpc/monofy_app_admit_ai'))return Response.json(limit?'quota':'accepted');
+  if(href.includes('/monofy_app_ai_leases?'))return new Response(null,{status:204});
+  if(href.includes('generativelanguage.googleapis.com'))return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'O objetivo explica o que queremos estudar.'})}]}}]});
+  if(href.includes('elevenlabs.io'))return ttsOk?new Response(mp3,{headers:{'content-type':'audio/mpeg'}}):new Response(sentinel,{status:401});
+  throw new Error('unexpected destination');
+ };
+ return {calls,fetcher};
+}
+async function call(config,spec,m=mock()){
+ const out={headers:{}},r={setHeader(k,v){out.headers[k]=v;},status(code){out.status=code;return this;},json(payload){out.body=payload;return this;}};
+ await makeVoice(config,m.fetcher)({method:'POST',headers,body,...spec},r);
+ return {...out,calls:m.calls};
+}
+test('require account and same origin before tools',async()=>{
+ const unauth=await call(ttsEnv,{headers:{...headers,cookie:''}});
+ assert.equal(unauth.status,401);assert.equal(unauth.calls.length,0);
+ const cross=await call(ttsEnv,{headers:{...headers,origin:'https://other.example'}});
+ assert.equal(cross.status,403);assert.equal(cross.calls.length,0);
+});
+test('status disclosure and no synthesis without key',async()=>{
+ const get=await call(env,{method:'GET'});
+ assert.deepEqual(get.body,{audioConfigured:false});assert.equal(get.calls.length,0);
+ const off=await call(env,{});
+ assert.equal(off.body.audioStatus,'not_configured');assert.equal(off.body.audio,null);
+ assert.equal(off.calls.some(x=>x.url.includes('elevenlabs.io')),false);
+});
+test('Nandinha v4 response, private context minimization, and lease cleanup',async()=>{
+ const out=await call(ttsEnv,{});
+ assert.equal(out.status,200);assert.equal(out.body.audioStatus,'ready');assert.equal(out.body.audio,Buffer.from(mp3).toString('base64'));
+ const speech=out.calls.find(x=>x.url.includes('elevenlabs.io'));
+ assert.match(speech.url,/\/text-to-dialogue\?/);assert.equal(speech.body.model_id,'eleven_v4');assert.equal(speech.body.inputs[0].voice_id,voice);
+ assert.equal(speech.body.inputs[0].text,out.body.answer);
+ const gemini=out.calls.find(x=>x.url.includes('generativelanguage.googleapis.com'));
+ const context=JSON.parse(gemini.body.contents[0].parts[0].text);assert.equal(context.project.excerpt,'trecho escolhido');assert.equal(context.project.secreto,undefined);
+ assert.ok(out.calls.some(x=>x.url.includes('monofy_app_ai_leases')&&x.method==='DELETE'));
+});
+test('mute, outages, and usage limit stay truthful',async()=>{
+ const mute=await call(ttsEnv,{body:{...body,audio:false}});assert.equal(mute.body.audioStatus,'off');assert.equal(mute.calls.some(x=>x.url.includes('elevenlabs.io')),false);
+ const outage=await call(ttsEnv,{},mock({ttsOk:false}));assert.equal(outage.body.audioStatus,'unavailable');assert.equal(outage.body.audio,null);assert.match(outage.body.answer,/objetivo/);
+ const denied=await call(ttsEnv,{},mock({limit:true}));assert.equal(denied.status,429);assert.equal(denied.calls.some(x=>x.url.includes('googleapis.com')||x.url.includes('elevenlabs.io')),false);
+});

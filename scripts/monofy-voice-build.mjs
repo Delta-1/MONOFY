@@ -1,0 +1,5 @@
+import {cp,readFile,writeFile} from 'node:fs/promises';
+for(const name of ['monofy-voice.js','monofy-voice.css'])await cp(name,'dist/'+name);
+const path='dist/index.html',html=await readFile(path,'utf8');
+if(html.split('</head>').length!==2||html.split('</body>').length!==2)throw Error('Monofy voice: ponto de entrada ausente');
+await writeFile(path,html.replace('</head>','<link rel="stylesheet" href="monofy-voice.css?v=1">\n</head>').replace('</body>','<script src="monofy-voice.js?v=1"></script>\n</body>'));
