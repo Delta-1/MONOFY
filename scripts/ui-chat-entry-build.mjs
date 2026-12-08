@@ -50,6 +50,13 @@ body:has(#hub-screen:not(.hidden-state):not(.pointer-events-none)) #app-screen.p
 .mu-hero h1{font-size:clamp(2rem,7.1vw,3.65rem);font-weight:720;line-height:1.1;letter-spacing:-.055em;text-wrap:balance}
 .mu-hero p{max-width:460px;margin:.9rem auto 0;color:var(--mu-dim);font-size:clamp(.94rem,1.8vw,1.08rem);line-height:1.6;text-wrap:pretty}
 .mu-projects{scroll-margin-top:82px;border-top:1px solid var(--mu-line);padding:1.3rem 0 .6rem}.mu-project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.8rem}.mu-empty{color:var(--mu-dim);font-size:.91rem;padding:.75rem 0}.mu-projects:focus{outline:none}
+#hub-screen .mu-projects h2,#hub-screen .mu-project-grid h4{color:var(--mu-ink)}
+#hub-screen .mu-project-grid .hub-proj-card{background:var(--mu-surface);border-color:var(--mu-line);box-shadow:none}
+#hub-screen .mu-project-grid p,#hub-screen .mu-project-grid div.text-slate-400{color:var(--mu-dim)}
+#hub-screen .mu-project-grid button{background:var(--mu-soft);color:var(--mu-ink)}
+#hub-screen .mu-project-grid button:hover{background:var(--mu-accent);color:white}
+.dark #hub-screen .mu-project-grid button:hover{color:#231439}
+#hub-screen .mu-project-grid .hub-proj-card>div:first-child>div{background:var(--mu-soft);color:var(--mu-accent)}
 .mu-manual{border-top:1px solid var(--mu-line);margin-top:1rem;padding:.45rem 0;color:var(--mu-dim);font-size:.85rem}.mu-manual summary{padding:.5rem 0;cursor:pointer}.mu-manual div{display:flex;flex-wrap:wrap;gap:.5rem;padding:.3rem 0}.mu-manual button{padding:.45rem .7rem;min-height:44px;border-radius:12px;border:1px solid var(--mu-line);color:var(--mu-ink);background:var(--mu-surface)}
 .mu-nav{position:fixed;left:0;right:0;bottom:0;z-index:155;background:var(--mu-surface);border-top:1px solid var(--mu-line);padding:4px max(.5rem,env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom,0px)) max(.5rem,env(safe-area-inset-left))}
 .mu-nav>div{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;max-width:650px;margin:auto}
