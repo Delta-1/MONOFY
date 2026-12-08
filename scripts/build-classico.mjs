@@ -50,3 +50,5 @@ await import("./monofy-account4-build.mjs");
 
 await import("./monofy-voice-build.mjs");
 await import("./ui-avatar-build.mjs");
+
+await import('./ui-chat-collab-build.mjs');

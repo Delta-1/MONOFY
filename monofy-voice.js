@@ -12,7 +12,7 @@
   const dialog=node('dialog',null,'muv hide-on-print');
   dialog.id='monofy-voice';dialog.setAttribute('aria-labelledby','muv-title');action.setAttribute('aria-controls',dialog.id);
   dialog.innerHTML='<header class="muv-head"><button type="button" data-muv-close aria-label="Voltar para o chat">←</button><div><p>MONOFY · MODO GUIA</p><h2 id="muv-title">Estude por voz com a Uí</h2></div><div class="muv-head-actions"><button type="button" data-muv-mini>Minimizar</button><button type="button" data-muv-audio aria-pressed="false" disabled>Áudio: desligado</button></div></header>'+
-    '<div class="muv-view"><section class="muv-scene" aria-label="Estado da conversa"><div class="muv-orb" aria-hidden="true"><span>'+glyph+'</span><img src="icon/ui-avatar.webp" alt="" width="172" height="172"><i class="muv-reaction" hidden></i></div><p class="muv-project"></p><p class="muv-state" role="status"></p></section><section class="muv-log" role="log" aria-label="Transcrição da sessão"></section><aside class="muv-sources" hidden aria-label="Sugestões de fontes" aria-live="polite"><strong>Fontes relacionadas ao tema</strong><p>Confira o artigo e a pertinência antes de usar.</p><ul></ul></aside></div>'+
+    '<div class="muv-view"><section class="muv-scene" aria-label="Estado da conversa"><div class="muv-orb" aria-hidden="true"><span>'+glyph+'</span><img src="icon/ui-avatar.webp" alt="" width="172" height="172"><i class="muv-reaction" hidden></i></div><p class="muv-project"></p><p class="muv-state" role="status"></p></section><section class="muv-log" role="log" aria-label="Transcrição da sessão"></section><aside class="muv-sources" hidden aria-label="Sugestões de fontes" aria-live="polite"><strong>Fontes relacionadas ao tema</strong><div class="muv-search-confirm" hidden><label for="muv-query">Revise os termos antes de buscar no Crossref</label><input id="muv-query" type="search" maxlength="85" autocomplete="off"><button type="button" data-muv-search>Buscar fontes</button></div><p data-muv-sourcehint>Confira o artigo e a pertinência antes de usar.</p><ul></ul></aside></div>'+
     '<footer class="muv-foot"><div class="muv-actions"><button type="button" data-muv-mic>Usar microfone</button><button type="button" data-muv-stop hidden>Interromper</button><button type="button" data-muv-play hidden>Reproduzir resposta</button><button type="button" data-muv-suggest aria-pressed="false">Fontes: desligadas</button></div>'+
     '<p class="muv-privacy">Você controla o microfone. O navegador pode usar um serviço de reconhecimento de voz. A Uí recebe apenas a transcrição após o envio. Com o áudio ligado, o texto da resposta é enviado à ElevenLabs. Esta sessão não altera o editor.</p>'+
     '<form class="muv-compose"><label class="muv-sr" for="muv-text">Pergunta ou transcrição editável</label><textarea id="muv-text" maxlength="1500" rows="1" placeholder="Escreva ou revise a transcrição…"></textarea><button type="submit">Enviar</button></form></footer>';
@@ -25,7 +25,8 @@
   const isActive=()=>dialog.open||!mini.hidden;
   const avatar=dialog.querySelector('.muv-orb img');avatar.addEventListener('error',()=>avatar.remove());if(avatar.complete&&!avatar.naturalWidth)avatar.remove();
   const q=s=>dialog.querySelector(s), closeButton=q('[data-muv-close]'), mic=q('[data-muv-mic]'), audioButton=q('[data-muv-audio]'), stop=q('[data-muv-stop]'), play=q('[data-muv-play]'), input=q('#muv-text'), status=q('.muv-state'), log=q('.muv-log'), view=q('.muv-view'), form=q('form'), send=form.querySelector('button');
-  let prior=[],project=null,pending=null,settings=null,enabled=false,recognition=null,recognitionTimer=null,player=null,source=null,ready=false,busy=false,consented=false,stamp=0,minimizing=false,suggestions=false,sourceCount=0;
+  let prior=[],project=null,projectKey='',pending=null,settings=null,enabled=false,recognition=null,recognitionTimer=null,player=null,source=null,ready=false,busy=false,consented=false,stamp=0,minimizing=false,suggestions=false,sourceCount=0,suggested='',sourceLookup=null;
+  const seenSources=new Set(),searchedQueries=new Set();
   const setState=(phase,message)=>{dialog.dataset.phase=phase;status.textContent=message;mini.querySelector('[data-muv-ministatus]').textContent=message+(sourceCount?' · '+sourceCount+' fontes':'');};
   const language=()=>window.monofyUiLanguage||'pt-BR';
   const speechLang=()=>({'pt-BR':'pt-BR',en:'en-US',es:'es-BO',ja:'ja-JP'}[language()]||'pt-BR');
@@ -67,16 +68,69 @@
     p.onerror=()=>{if(player!==p)return;stopAudio();setState('idle','O áudio não pôde ser reproduzido. A resposta está na transcrição.');refresh();};
     p.play().catch(()=>{if(player!==p)return;stopAudio(false);setState('idle','Toque em Reproduzir resposta para ouvir.');refresh();});
   }
-  function showSources(list){
-    const panel=q('.muv-sources'), ul=panel.querySelector('ul');ul.replaceChildren();sourceCount=0;
-    if(suggestions&&Array.isArray(list))for(const entry of list.slice(0,3)){
-      let url;try{url=new URL(entry?.url);}catch{continue;}
-      if(url.protocol!=='https:'||url.host!=='doi.org'||url.username||url.password||!/^\/10\.\d{4,9}\//.test(url.pathname)||typeof entry.title!=='string')continue;
-      const a=node('a',entry.title.slice(0,250));a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
-      const li=node('li');li.append(a);ul.append(li);sourceCount++;
-    }
-    panel.hidden=!sourceCount;
-    if(sourceCount&&dialog.open)view.scrollTop=view.scrollHeight;
+  const normal=s=>String(s||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N} -]/gu,' ').trim().replace(/\s+/g,' ');
+  const broad=new Set(['about','academic','analysis','aspects','based','effect','estudo','factors','impact','method','patient','paper','project','related','report','research','results','review','risk','risks','study','title','work','sobre','artigo','aspectos','estudio','fatores','pesquisa','revision','revisao','trabalho','tema','universidade']);
+  const topicTerms=s=>normal(s).split(/[\s-]+/u).filter(w=>w.length>=4&&!broad.has(w));
+  function projectContext(){
+    const option=related.querySelector('[data-muc-include]');
+    if(!projectKey||option?.disabled!==false||String(window.monofyUiContextKey?.()||'')!==projectKey)return project;
+    const ctx=window.monofyUiContext?.();
+    if(!ctx?.title)return project;
+    const topics=option.checked?[...document.querySelectorAll('#generated-content [data-section-title]')].map(el=>String(el.value||el.textContent||'').trim().slice(0,120)).filter(Boolean).slice(0,12):[];
+    return {title:ctx.title,tipo:ctx.tipo,disciplina:ctx.disciplina,...(option.checked?{rascunho:String(ctx.rascunho||'').slice(0,2500),topics}:{})};
+  }
+  function clearSources(){
+    sourceLookup?.abort();sourceLookup=null;suggested='';sourceCount=0;q('[data-muv-search]').disabled=false;
+    q('.muv-search-confirm').hidden=true;q('.muv-sources ul').replaceChildren();q('.muv-sources').hidden=true;
+  }
+  function showProposal(value){
+    if(!suggestions||typeof value!=='string'||value.length>85||topicTerms(value).length===0||searchedQueries.has(normal(value)))return;
+    const candidate=normal(value);if(!candidate||candidate===normal(suggested)||sourceLookup)return;
+    suggested=value;
+    q('#muv-query').value=value;q('.muv-search-confirm').hidden=false;q('.muv-sources').hidden=false;
+    q('[data-muv-sourcehint]').textContent='Só os termos exibidos serão enviados ao Crossref.';
+    if(dialog.open)view.scrollTop=view.scrollHeight;
+  }
+  async function researchProposal(){
+    if(!suggestions||!suggested||sourceLookup)return;
+    const inputQuery=q('#muv-query'), typed=inputQuery.value.trim();
+    const words=topicTerms(typed), lookupKey=normal(typed);
+    const hint=q('[data-muv-sourcehint]');
+    if(!words.length||typed.length<8||typed.length>85||!/^\p{L}[\p{L}\p{M} -]+$/u.test(typed)){hint.textContent='Use termos acadêmicos curtos, sem nomes pessoais, números ou links.';return;}
+    if(searchedQueries.has(lookupKey)){hint.textContent='Você já pesquisou esses termos nesta ligação.';return;}
+    const button=q('[data-muv-search]'), ctrl=new AbortController();sourceLookup=ctrl;button.disabled=true;
+    const timeout=setTimeout(()=>ctrl.abort(),8000);
+    hint.textContent='Consultando registros acadêmicos…';
+    try{
+      const res=await fetch('/api/monofy-pesquisa',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'same-origin',signal:ctrl.signal,body:JSON.stringify({query:typed})});
+      if(sourceLookup!==ctrl||!suggestions||!isActive())return;
+      if(!res.ok)throw Error('research');
+      const data=await res.json();if(sourceLookup!==ctrl||!suggestions||!isActive())return;
+      const candidates=Array.isArray(data?.results)?data.results:[], accepted=[];
+      for(const entry of candidates){
+        let url;try{url=new URL(entry?.url);}catch{continue;}
+        if(url.protocol!=='https:'||url.host!=='doi.org'||url.username||url.password||!/^\/10\.\d{4,9}\//.test(url.pathname)||typeof entry.title!=='string')continue;
+        const key=url.pathname.toLowerCase();
+        if(seenSources.has(key)||accepted.some(x=>x.key===key))continue;
+        const titleWords=topicTerms(entry.title);
+        const count=new Set(words.filter(w=>titleWords.some(t=>t===w||(w.length>=6&&t.length>=6&&t.slice(0,6)===w.slice(0,6))))).size;
+        if(count<Math.max(1,Math.ceil(new Set(words).size/3)))continue;
+        accepted.push({key,url,title:entry.title,score:count});
+      }
+      searchedQueries.add(lookupKey);searchedQueries.add(normal(suggested));
+      const ul=q('.muv-sources ul');
+      for(const match of accepted.sort((a,b)=>b.score-a.score).slice(0,3)){
+        seenSources.add(match.key);
+        const a=node('a',match.title.slice(0,250));a.href=match.url.href;a.target='_blank';a.rel='noopener noreferrer';
+        const li=node('li');li.append(a);ul.prepend(li);
+      }
+      while(ul.children.length>9)ul.lastElementChild.remove();
+      sourceCount=ul.children.length;suggested='';q('.muv-search-confirm').hidden=true;
+      hint.textContent=accepted.length?'Confira os artigos e a pertinência antes de usar.':'Nenhum resultado novo suficientemente relacionado encontrado.';
+      mini.querySelector('[data-muv-ministatus]').textContent=status.textContent+(sourceCount?' · '+sourceCount+' fontes':'');
+      if(dialog.open)view.scrollTop=view.scrollHeight;
+    }catch{if(sourceLookup===ctrl&&suggestions)hint.textContent='Não foi possível pesquisar agora. Você pode tentar novamente.';}
+    finally{clearTimeout(timeout);if(sourceLookup===ctrl){sourceLookup=null;button.disabled=false;}}
   }
   function append(role,text){
     prior.push({role,text});
@@ -109,15 +163,15 @@
     const job=++stamp;
     const ctl=new AbortController();pending=ctl;
     const timeout=setTimeout(()=>ctl.abort(),34000);
-    const audio=enabled;
+    const audio=enabled;project=projectContext();
     append('student',question);input.value='';busy=true;setState('thinking','A Uí está preparando uma resposta…');refresh();
     try{
-      const r=await fetch(endpoint,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({project,turns:prior.slice(-10),audio,language:language(),...(suggestions&&project?.title?{sourceQuery:project.title.slice(0,120)}:{})}),signal:ctl.signal});
+      const r=await fetch(endpoint,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({project,turns:prior.slice(-10),audio,language:language(),suggestSources:suggestions&&!!project?.title}),signal:ctl.signal});
       if(job!==stamp||!isActive())return;
       if(!r.ok){setState('idle',r.status===401?'Entre com Linky para continuar nesta conversa.':r.status===429?'A Uí está ocupada. Aguarde alguns instantes e tente de novo.':r.status===503?'A IA compartilhada não está disponível nesta conta.':'A Uí não respondeu. Você pode tentar novamente.');input.value=question;return;}
       const v=await r.json();if(job!==stamp||!isActive())return;
       if(typeof v.answer!=='string'||!v.answer.trim())throw Error('incomplete');
-      append('assistant',v.answer);showSources(v.sources);
+      append('assistant',v.answer);showProposal(v.suggestedQuery);
       if(enabled&&v.audioStatus==='ready'&&typeof v.audio==='string'&&v.audio.length<1500000){
         const bytes=Uint8Array.from(atob(v.audio),x=>x.charCodeAt(0));
         source=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));showAudio();
@@ -128,10 +182,10 @@
   function open(){
     if(dialog.open)return;
     if(!mini.hidden){expand();return;}
-    prior=[];log.replaceChildren();input.value='';consented=false;ready=false;suggestions=false;q('[data-muv-suggest]').textContent='Fontes: desligadas';q('[data-muv-suggest]').setAttribute('aria-pressed','false');showSources([]);setAudio(false);
+    prior=[];log.replaceChildren();input.value='';consented=false;ready=false;suggestions=false;q('[data-muv-suggest]').textContent='Fontes: desligadas';q('[data-muv-suggest]').setAttribute('aria-pressed','false');clearSources();seenSources.clear();searchedQueries.clear();setAudio(false);
     const option=related.querySelector('[data-muc-include]');
-    const context=option?.disabled===false?window.monofyUiContext?.():null;
-    project=context?{title:context.title,tipo:context.tipo,disciplina:context.disciplina,...(option.checked?{rascunho:String(context.rascunho||'').slice(0,2000)}:{})}:null;
+    projectKey=option?.disabled===false?String(window.monofyUiContextKey?.()||''):'';
+    project=null;project=projectContext();
     q('.muv-project').textContent=project?.title?'Projeto: '+project.title:'Conversa de estudo';
     setState('idle','Preparando o modo de estudo…');viewport();dialog.showModal();closeButton.focus({preventScroll:true});refresh();
     settings=new AbortController();
@@ -161,13 +215,15 @@
   }
   function close(){
     settings?.abort();settings=null;interrupt();consented=false;project=null;prior=[];
-    showSources([]);mini.hidden=true;
+    clearSources();mini.hidden=true;projectKey='';
     if(dialog.open)dialog.close();
   }
   action.onclick=open;closeButton.onclick=close;stop.onclick=interrupt;mic.onclick=toggleMic;play.onclick=showAudio;
   q('[data-muv-mini]').onclick=minimize;mini.querySelector('[data-muv-expand]').onclick=expand;mini.querySelector('[data-muv-miniend]').onclick=close;
   mini.querySelector('[data-muv-minimute]').onclick=()=>{setAudio(!enabled);if(!busy)setState('idle',enabled?'Som ligado para a próxima resposta.':'Som desligado.');};
-  q('[data-muv-suggest]').onclick=()=>{if(!suggestions){if(!project?.title){setState('idle','Abra um projeto para receber sugestões relacionadas ao tema.');return;}if(!window.confirm('Mostrar sugestões de pesquisa? Apenas o título do projeto será consultado no Crossref. A conversa e seus documentos não são enviados ao índice.'))return;}suggestions=!suggestions;const button=q('[data-muv-suggest]');button.setAttribute('aria-pressed',String(suggestions));button.textContent=suggestions?'Fontes: ligadas':'Fontes: desligadas';if(!suggestions)showSources([]);};
+  q('[data-muv-suggest]').onclick=()=>{if(!suggestions){if(!project?.title){setState('idle','Abra um projeto para receber sugestões relacionadas ao tema.');return;}if(!window.confirm('Sugerir pesquisas com base no projeto? A Uí vai propor palavras-chave. Só os termos que você revisar e enviar serão consultados no Crossref.'))return;}suggestions=!suggestions;const button=q('[data-muv-suggest]');button.setAttribute('aria-pressed',String(suggestions));button.textContent=suggestions?'Fontes: ligadas':'Fontes: desligadas';if(!suggestions)clearSources();};
+  q('[data-muv-search]').onclick=()=>void researchProposal();
+  q('#muv-query').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void researchProposal();}});
   audioButton.onclick=()=>{setAudio(!enabled);if(!busy&&!recognition)setState('idle',enabled?'Áudio ligado para a próxima resposta.':'Áudio desligado.');refresh();};
   input.addEventListener('input',refresh);
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();void ask();}});
