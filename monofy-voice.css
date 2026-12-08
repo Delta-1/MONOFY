@@ -46,3 +46,23 @@
 @media(max-width:390px){.muv-head{gap:.4rem}.muv [data-muv-audio]{padding-inline:.45rem}.muv-entry-group{gap:.2rem}.muc-top .muv-entry{min-width:40px}}
 @media(prefers-reduced-motion:reduce){.muv[open],.muv[data-phase] .muv-orb{animation:none}}
 @media print{.muv,.muv-entry{display:none!important}}
+
+.muv-head-actions{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.muv-head-actions button{font-size:.82rem}
+.muv-orb .muv-reaction{position:absolute;inset:0;z-index:2;border-radius:50%;background-image:url(icon/ui-voice-reactions.webp);background-size:200% 200%;background-repeat:no-repeat;background-position:0 0}
+.muv[data-phase=listening] .muv-reaction{background-position:0 100%}
+.muv[data-phase=thinking] .muv-reaction{background-position:100% 0}
+.muv[data-phase=speaking] .muv-reaction{background-position:100% 100%}
+.muv-sources{max-width:46rem;margin:.7rem auto 0;padding:.8rem .9rem;background:#211c35;border:1px solid #5d4f7f;border-radius:.9rem;font-size:.87rem}
+.muv-sources p{margin:.25rem 0;color:var(--muv-dim)}
+.muv-sources ul{margin:.35rem 0 0;padding-inline-start:1.15rem}
+.muv-sources a{color:#d9cbff;text-decoration:underline;overflow-wrap:anywhere}
+.muv-mini{position:fixed;z-index:990;bottom:max(5rem,calc(1rem + env(safe-area-inset-bottom)));right:clamp(.6rem,3vw,1.5rem);max-width:calc(100vw - 1.2rem);display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;padding:.55rem .65rem;background:#201b34;color:#f5efff;border:1px solid #7863aa;border-radius:1rem;box-shadow:0 12px 45px #0008}
+.muv-mini[hidden]{display:none!important}
+.muv-mini div{max-width:min(14rem,100%)}
+.muv-mini p{font-size:.75rem;margin:.2rem 0;color:#dbd0f3}
+.muv-mini button{padding:.38rem .6rem;min-height:42px;background:#343051;color:#f5efff;border:1px solid #70668c;border-radius:.65rem;font:inherit;font-size:.78rem;cursor:pointer}
+.muv-mini button:focus-visible{outline:2px solid #e3d4ff;outline-offset:2px}
+.muv-mini button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:520px){.muv-head-actions button{padding-inline:.42rem;font-size:.72rem;min-height:39px}.muv-head p{font-size:.55rem}.muv-head h2{font-size:.96rem}}
+@media print{.muv-mini{display:none!important}}

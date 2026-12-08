@@ -24,6 +24,7 @@ function mock({ttsOk=true,limit=false}={}){
   if(href.includes('/rpc/monofy_app_admit_ai'))return Response.json(limit?'quota':'accepted');
   if(href.includes('/monofy_app_ai_leases?'))return new Response(null,{status:204});
   if(href.includes('generativelanguage.googleapis.com'))return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'O objetivo explica o que queremos estudar.'})}]}}]});
+  if(href.includes('api.crossref.org'))return Response.json({message:{items:[{DOI:'10.1000/ejemplo',title:['Ref da pesquisa'],issued:{'date-parts':[[2020]]}}]}});
   if(href.includes('elevenlabs.io'))return ttsOk?new Response(mp3,{headers:{'content-type':'audio/mpeg'}}):new Response(sentinel,{status:401});
   throw new Error('unexpected destination');
  };
@@ -61,4 +62,13 @@ test('mute, outages, and usage limit stay truthful',async()=>{
  const mute=await call(ttsEnv,{body:{...body,audio:false}});assert.equal(mute.body.audioStatus,'off');assert.equal(mute.calls.some(x=>x.url.includes('elevenlabs.io')),false);
  const outage=await call(ttsEnv,{},mock({ttsOk:false}));assert.equal(outage.body.audioStatus,'unavailable');assert.equal(outage.body.audio,null);assert.match(outage.body.answer,/objetivo/);
  const denied=await call(ttsEnv,{},mock({limit:true}));assert.equal(denied.status,429);assert.equal(denied.calls.some(x=>x.url.includes('googleapis.com')||x.url.includes('elevenlabs.io')),false);
+});
+
+test('only opt-in, valid topic reaches Crossref; returned links use DOI resolver',async()=>{
+ const off=await call(env,{});assert.equal(off.calls.some(x=>x.url.includes('crossref.org')),false);
+ const on=await call(env,{body:{...body,sourceQuery:'Metabolismo da glicose'}});
+ const req=on.calls.find(x=>x.url.includes('crossref.org'));assert.equal(new URL(req.url).searchParams.get('query.bibliographic'),'Metabolismo da glicose');
+ assert.equal(on.body.sources[0].url,'https://doi.org/10.1000/ejemplo');
+ const invalid=await call(env,{body:{...body,sourceQuery:'user@example.com'}});
+ assert.equal(invalid.calls.some(x=>x.url.includes('crossref.org')),false);
 });
