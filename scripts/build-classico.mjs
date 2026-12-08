@@ -38,3 +38,8 @@ await import('./pesquisa-guia-build.mjs');
 await import('./project-home-build.mjs');
 
 await import('./salvamento-isolado-build.mjs');
+
+await import('./zoom-focal-build.mjs');
+
+await import('./ui-chat-build.mjs');
+await import('./ui-chat-entry-build.mjs');
