@@ -36,3 +36,5 @@ await import('./dock-mobile-build.mjs');
 
 await import('./pesquisa-guia-build.mjs');
 await import('./project-home-build.mjs');
+
+await import('./salvamento-isolado-build.mjs');
