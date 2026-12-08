@@ -4,14 +4,14 @@
   dialog.className='monofy-admin';
   dialog.setAttribute('aria-labelledby','monofy-admin-title');
   dialog.innerHTML=`<header class="ma-heading"><div><p>MONOFY · LINKY</p><h2 id="monofy-admin-title">Administração</h2></div><button type="button" class="ma-close" aria-label="Fechar">×</button></header>
-    <div class="ma-body"><p class="ma-status" role="status"></p>
+    <div class="ma-body"><p class="ma-status" role="status"></p><section hidden class="ma-metrics" aria-label="Resumo do Monofy"><article><span>Contas registradas</span><strong data-total>—</strong></article><article><span>Acessaram nos últimos 7 dias</span><strong data-active>—</strong></article><article><span>Créditos do administrador</span><strong>∞</strong><small>Para testes · limites técnicos continuam</small></article></section>
       <form hidden autocomplete="off"><h3>IA compartilhada</h3><p class="ma-help">Uma chave para a conta do Monofy. A chave fica no servidor e nunca aparece neste painel depois de salva.</p>
         <label class="ma-toggle"><input type="checkbox" name="enabled"> Ativar IA compartilhada</label>
         <label for="ma-preset">Modelo Gemini</label><select id="ma-preset"><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — econômico (padrão)</option><option value="gemini-3.6-flash">Gemini 3.6 Flash — equilibrado</option><option value="gemini-3.8-flash">Gemini 3.8 Flash — avançado</option><option value="custom">Outro modelo Gemini</option></select><label for="ma-model" data-custom-model hidden>Identificador do modelo</label><input id="ma-model" name="model" type="text" placeholder="gemini-..." pattern="gemini-[a-z0-9.\\-]{3,80}" maxlength="87" hidden required><p class="ma-help">A escolha vale para toda a Uí compartilhada. Modelos disponíveis dependem da sua chave e do plano Google.</p>
         <label for="ma-key">Nova chave de API</label><input id="ma-key" name="apiKey" type="password" autocomplete="new-password" maxlength="512" spellcheck="false" autocapitalize="off">
         <p class="ma-help ma-key-state"></p><button type="button" data-verify>Verificar chave e modelo</button><button type="submit" class="ma-primary">Salvar configuração</button><p class="ma-help" data-ready></p>
       </form>
-      <section hidden class="ma-users"><h3>Usuários</h3><p class="ma-help ma-count"></p><div class="ma-scroll"><table><thead><tr><th scope="col">Nome</th><th scope="col">E-mail da conta</th><th scope="col">Último acesso</th></tr></thead><tbody></tbody></table></div><nav class="ma-pages" aria-label="Páginas de usuários"><button type="button" class="ma-prev">Anterior</button><span class="ma-page" aria-live="polite"></span><button type="button" class="ma-next">Próxima</button></nav></section>
+      <section hidden class="ma-users"><h3>Usuários e créditos</h3><p class="ma-help">Ajustes manuais de teste. Este painel não realiza cobranças.</p><p class="ma-help ma-count"></p><p class="ma-help" data-credit-state></p><div class="ma-scroll"><table><thead><tr><th scope="col">Nome</th><th scope="col">E-mail da conta</th><th scope="col">Último acesso Linky</th><th scope="col">Créditos</th></tr></thead><tbody></tbody></table></div><nav class="ma-pages" aria-label="Páginas de usuários"><button type="button" class="ma-prev">Anterior</button><span class="ma-page" aria-live="polite"></span><button type="button" class="ma-next">Próxima</button></nav></section>
     </div>`;
   document.body.append(dialog);
   const q=s=>dialog.querySelector(s);
@@ -24,9 +24,9 @@
   const verify=q('[data-verify]'), submit=q('[type=submit]'), rows=q('tbody');
   const prev=q('.ma-prev'), nextPage=q('.ma-next');
   let offset=0;
-  let saved=null, active=null, revision=0, trigger=null;
+  let saved=null, active=null, revision=0, trigger=null, pendingCredit=false;
   const message=(text,kind='')=>{status.textContent=text;status.dataset.kind=kind;};
-  const clear=()=>{saved=null;form.hidden=users.hidden=true;enabled.checked=false;selectModel(defaultModel);key.value='';rows.replaceChildren();};
+  const clear=()=>{saved=null;form.hidden=users.hidden=q('.ma-metrics').hidden=true;enabled.checked=false;selectModel(defaultModel);key.value='';rows.replaceChildren();};
   function prettyDate(value){
     const x=new Date(value||NaN);
     if(!Number.isFinite(x.valueOf()))return '—';
@@ -41,7 +41,11 @@
     selectModel(data.model);
     key.value='';
     q('.ma-key-state').textContent=data.configured?'Já existe uma chave salva. Deixe em branco para mantê-la.':'Nenhuma chave configurada. Informe uma nova para habilitar.';
-    form.hidden=users.hidden=false;
+    form.hidden=users.hidden=q('.ma-metrics').hidden=false;
+    const format=new Intl.NumberFormat('pt-BR');
+    q('[data-total]').textContent=Number.isSafeInteger(data.stats?.registered)?format.format(data.stats.registered):'—';
+    q('[data-active]').textContent=Number.isSafeInteger(data.stats?.active7d)?format.format(data.stats.active7d):'—';
+    q('[data-credit-state]').textContent=data.creditsReady?'':'Os ajustes de saldo estarão disponíveis após a atualização do banco.';
     const list=data.users.slice(0,50);
     q('.ma-page').textContent='Página '+(Math.floor(offset/50)+1);
     prev.disabled=offset===0;
@@ -53,6 +57,34 @@
       for(const value of [user?.displayName||'—',user?.email||'—',prettyDate(user?.lastSeenAt)]){
         const td=document.createElement('td');td.textContent=String(value);tr.append(td);
       }
+      const td=document.createElement('td');tr.append(td);
+      if(user?.unlimited){const badge=document.createElement('span');badge.className='ma-badge';badge.textContent='Ilimitados · ADM';td.append(badge);}
+      else if(data.creditsReady&&Number.isSafeInteger(user?.credits)&&/^[0-9a-f]{64}$/.test(user?.subject||'')){
+        const control=document.createElement('div');control.className='ma-credit';
+        const credit=document.createElement('input');credit.type='number';credit.min='0';credit.max='1000000';credit.step='1';credit.required=true;credit.inputMode='numeric';credit.value=String(user.credits);
+        credit.setAttribute('aria-label','Créditos de '+(user.displayName||user.email||'conta'));
+        const save=document.createElement('button');save.type='button';save.textContent='Salvar saldo';
+        let current=user.credits;
+        save.onclick=async()=>{
+          if(pendingCredit||active||!credit.reportValidity()||credit.valueAsNumber===current)return;
+          pendingCredit=true;save.disabled=true;credit.disabled=true;
+          const next=credit.valueAsNumber, id=revision;
+          message('Ajustando saldo…');
+          try{
+            const res=await fetch(path,{method:'POST',cache:'no-store',credentials:'same-origin',redirect:'error',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(9000),body:JSON.stringify({action:'setCredits',subject:user.subject,expected:current,credits:next})});
+            if(!dialog.open||id!==revision)return;
+            if(res.status===409){await request(null,offset);if(dialog.open)message('O saldo mudou em outra sessão. Confira antes de ajustar novamente.','error');return;}
+            if([401,403].includes(res.status)){clear();message(errors[res.status],'error');return;}
+            if(!res.ok)throw Error('credit');
+            const payload=await res.json();
+            if(payload.credits!==next)throw Error('credit');
+            current=payload.credits;credit.value=String(current);
+            message('Saldo atualizado.','ok');
+          }catch{if(dialog.open&&id===revision)message('Não foi possível confirmar o ajuste. Confira o saldo antes de tentar novamente.','error');}
+          finally{pendingCredit=false;save.disabled=false;credit.disabled=false;}
+        };
+        control.append(credit,save);td.append(control);
+      }else td.textContent='—';
       return tr;
     });
     rows.replaceChildren(...items);
