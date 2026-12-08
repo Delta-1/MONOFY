@@ -87,6 +87,7 @@
       if(testing){message(payload.verified?'Chave reconhecida pelo Google e modelo disponível. Clique em Salvar configuração.':'Não foi possível confirmar a chave.',payload.verified?'ok':'error');return;}
       offset=write?0:nextOffset;
       display(payload);
+      if(write)await window.monofyRefreshSharedAccount?.();
       message(write?'Configuração salva com sucesso. Se uma chave foi informada, o Google confirmou o acesso ao modelo.':'Acesso administrativo confirmado.',write?'ok':'');
     }catch(_){
       if(dialog.open&&id===revision)message(write?'Não foi possível confirmar o salvamento. Abra o painel novamente para conferir.':'Não foi possível verificar o acesso. Por segurança, os dados continuam ocultos.','error');
