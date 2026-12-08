@@ -1,0 +1,13 @@
+
+.muc-human-bubble{display:block;max-width:min(100%,43rem);width:fit-content;padding:.65rem .85rem;margin:.3rem 0 .4rem;border:1px solid var(--muc-line);border-radius:.25rem .95rem .95rem .95rem;background:var(--muc-paper);overflow-wrap:anywhere;line-height:1.61}
+.muc-human-reveal{animation:muc-human-part 210ms cubic-bezier(.16,1,.3,1) var(--muc-reveal,0ms) both}
+.muc-source-cards{display:grid;gap:.38rem;margin:.72rem 0 .35rem;width:min(100%,39rem)}
+.muc-sources-heading{font-size:.78rem;letter-spacing:.035em;font-weight:730;color:var(--muc-muted);margin:.05rem .2rem}
+.muc-source-card{display:grid;gap:.18rem;min-width:0;padding:.6rem .8rem;border:1px solid var(--muc-line);border-radius:.73rem;background:var(--muc-paper);color:var(--muc-text);text-decoration:none;overflow-wrap:anywhere}
+.muc-source-card strong{font-size:.82rem;line-height:1.35}.muc-source-card:hover strong{text-decoration:underline}
+.muc-source-meta{font-size:.72rem;color:var(--muc-muted);line-height:1.4}
+.muc-source-kind{font-size:.69rem;color:var(--muc-violet);font-weight:650}
+.muc-source-more summary{min-height:38px;padding:.32rem .15rem;cursor:pointer;color:var(--muc-violet);font-size:.78rem}
+.muc-source-more .muc-source-card{margin-bottom:.38rem}
+@keyframes muc-human-part{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.muc-human-reveal{animation:none}}
