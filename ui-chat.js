@@ -29,14 +29,14 @@
     research.hidden=typeof window.monofyOpenResearch!=='function';
   }
   function result(answer){
-    const raw=cap(answer,36000);
+    const raw=cap(answer,100000);
     const trimmed=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
     let obj;
     try{obj=JSON.parse(trimmed);}catch{return {answer:trimmed.startsWith('{')?'O rascunho chegou incompleto. Peça uma versão mais curta ou monte uma estrutura sem IA.':raw,draft:null};}
     const response=cap(obj?.answer,6500)||'Veja a estrutura abaixo e revise o que ainda falta.';
     const title=cap(obj?.draft?.title,120).replace(/[<>"'&]/g,' ').replace(/\s+/g,' ').trim();
-    const sections=(Array.isArray(obj?.draft?.sections)?obj.draft.sections:[]).slice(0,10)
-      .map(s=>({heading:cap(s?.heading,100),text:cap(s?.text,2600)})).filter(s=>s.heading&&s.text);
+    const sections=(Array.isArray(obj?.draft?.sections)?obj.draft.sections:[]).slice(0,14)
+      .map(s=>({heading:cap(s?.heading,100),text:cap(s?.text,12000)})).filter(s=>s.heading&&s.text);
     return {answer:response,draft:title&&sections.length?{title,sections}:null};
   }
   function starter(topic){
