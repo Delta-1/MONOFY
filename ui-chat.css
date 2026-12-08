@@ -1,8 +1,7 @@
 
-.muc{--muc-bg:#fbfbff;--muc-paper:#fff;--muc-line:#e5e2f1;--muc-text:#202037;--muc-muted:#56536a;--muc-violet:#563ac7;--muc-tint:#eee9ff;
+.muc{--muc-bg:#15151a;--muc-paper:#202027;--muc-line:#393843;--muc-text:#f4f2f9;--muc-muted:#c0bacd;--muc-violet:#c2a9ff;--muc-tint:#33294b;color-scheme:dark;
   position:fixed;inset:var(--muc-top,0px) 0 auto;margin:0;padding:0;height:var(--muc-height,100dvh);max-height:none;width:100%;max-width:none;
   border:0;background:var(--muc-bg);color:var(--muc-text);overflow:hidden;font:15px/1.52 system-ui,-apple-system,sans-serif}
-.dark .muc{--muc-bg:#161623;--muc-paper:#202031;--muc-line:#353448;--muc-text:#f3f1ff;--muc-muted:#cbc7e3;--muc-violet:#beaaff;--muc-tint:#392d63}
 .muc[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:muc-rise 310ms cubic-bezier(.17,.8,.22,1) both}
 .muc::backdrop{background:#14132775}
 .muc-top{min-height:64px;padding:max(.45rem,env(safe-area-inset-top)) clamp(.6rem,3vw,2rem) .45rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7rem;background:var(--muc-paper);border-bottom:1px solid var(--muc-line)}
@@ -56,3 +55,23 @@
 
 @keyframes muc-rise{from{transform:translateY(96%);opacity:.4}to{transform:translateY(0);opacity:1}}
 
+
+.monofy-ui-unified #btn-assistant-mode-toolbar,.monofy-ui-unified #dock-toggle-assistant,.monofy-ui-unified #panel-right{display:none!important}
+.muc-heading{display:flex;min-width:0;align-items:center;gap:.65rem}.muc-heading>div{min-width:0}.muc-heading p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.muc-avatar,.muc-tool-icon{display:grid;place-items:center;width:2.1rem;height:2.1rem;flex:none;border-radius:.72rem;background:var(--muc-tint);color:var(--muc-violet);font-size:1.15rem}
+.muc-tools summary{display:flex;align-items:center;gap:.5rem;list-style:none;min-height:42px;width:max-content;max-width:100%;border:1px solid var(--muc-line);border-radius:.78rem;padding:.28rem .55rem;background:var(--muc-paper);color:var(--muc-text)}
+.muc-tools summary::-webkit-details-marker{display:none}.muc-tool-icon{width:1.7rem;height:1.7rem}.muc-chevron{margin-left:.35rem;color:var(--muc-muted)}.muc-tools[open] .muc-chevron{transform:rotate(180deg)}
+.muc-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin-top:.45rem;padding:.6rem;max-height:min(44dvh,23rem);background:#18181e}
+.muc-options>*{min-width:0;overflow-wrap:anywhere}.muc-options>div,.muc-card-actions{grid-column:1/-1}
+.muc-card,.muc-options>div{padding:.72rem;border:1px solid var(--muc-line);border-radius:.85rem;background:var(--muc-paper)}
+.muc-card h3{font-size:.82rem;font-weight:750;margin:0 0 .4rem;color:var(--muc-text)}.muc-card h3 span{color:var(--muc-violet)}
+.muc-card label{display:block;margin-bottom:.35rem}.muc-card .muc-switch{display:flex;align-items:flex-start;gap:.45rem}
+.muc-options input[type=checkbox]{accent-color:#b49af8;vertical-align:middle;min-width:1rem;min-height:1rem;margin:.12rem .2rem 0 0}
+.muc-options input[data-ui-topic]{max-width:100%;background:#18181e;color:var(--muc-text);border:1px solid var(--muc-line);border-radius:.55rem;padding:.45rem;margin:.3rem;font:inherit}
+.muc-source-footer,.muc-card-actions,.muc-shortcuts,.muc-draft-actions{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+.muc-source-footer{justify-content:space-between;margin:.3rem 0}.muc-source-footer button{min-height:36px;padding:.25rem .45rem;font-size:.76rem}
+.muc-source-footer output{font-variant-numeric:tabular-nums;font-size:.72rem}.muc-card-actions h3{margin:0 .35rem 0 0}
+.muc-shortcuts{justify-content:center}.muc-shortcuts button,.muc-edit{transition:background-color 150ms,border-color 150ms,transform 150ms}.muc-shortcuts button:hover,.muc-edit:hover{background:var(--muc-tint);border-color:var(--muc-violet)}
+.muc-download{color:var(--muc-text)}.muc-download::before{content:'↓';color:var(--muc-violet);margin-right:.35rem}.muc-draft-actions button:disabled{opacity:.65;cursor:wait}
+@media(max-width:560px){.muc-options{grid-template-columns:minmax(0,1fr)}.muc-card-actions h3{width:100%}.muc-shortcuts button{font-size:.82rem}.muc-avatar{display:none}}
+@media(prefers-reduced-motion:reduce){.muc-shortcuts button,.muc-edit{transition:none}}
