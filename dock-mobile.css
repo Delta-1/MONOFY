@@ -1,61 +1,118 @@
 .mdock-mobile-only{display:none}
+
+/* The wrapper must not introduce an opacity/filter backdrop root. Only the
+   actual glass surfaces tint the page, so live content remains visible beneath. */
+@media screen {
+  #main-dock-zone{
+    --mdock-solid:#f9f8ff;
+    --mdock-ink:#332a52;
+    --mdock-tint:rgb(249 247 255 / .51);
+    --mdock-light:linear-gradient(155deg,rgb(255 255 255 / .41),rgb(255 255 255 / .045) 39%,rgb(136 113 216 / .075));
+    --mdock-rim:rgb(255 255 255 / .72);
+    --mdock-line:rgb(162 148 206 / .64);
+    --mdock-top:rgb(255 255 255 / .88);
+    --mdock-base:rgb(103 83 171 / .21);
+    --mdock-shadow:rgb(30 21 56 / .23);
+    --mdock-ease:cubic-bezier(.2,.78,.24,1);
+    opacity:1;
+  }
+  .dark #main-dock-zone{
+    --mdock-solid:#202036;
+    --mdock-ink:#f0edff;
+    --mdock-tint:rgb(25 22 42 / .64);
+    --mdock-light:linear-gradient(152deg,rgb(205 185 255 / .18),rgb(167 143 248 / .045) 42%,rgb(14 11 32 / .11));
+    --mdock-rim:rgb(218 203 255 / .30);
+    --mdock-line:rgb(150 128 222 / .58);
+    --mdock-top:rgb(230 220 255 / .24);
+    --mdock-base:rgb(180 150 255 / .12);
+    --mdock-shadow:rgb(5 4 16 / .48);
+  }
+  #main-dock-zone :is(#main-dock,#monofy-dock-toggle){
+    color:var(--mdock-ink);
+    background:var(--mdock-solid);
+    border:1px solid var(--mdock-line);
+    box-shadow:0 7px 21px var(--mdock-shadow),inset 0 1px 0 var(--mdock-top),inset 0 -1px 0 var(--mdock-base);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  #main-dock-zone #main-dock .dock-btn:not(.bg-primary-600){color:var(--mdock-ink)}
+  @supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+    #main-dock-zone :is(#main-dock,#monofy-dock-toggle){
+      background:var(--mdock-light),var(--mdock-tint);
+      border-color:var(--mdock-rim);
+      -webkit-backdrop-filter:blur(14px) saturate(145%);
+      backdrop-filter:blur(14px) saturate(145%);
+    }
+  }
+}
+
 @media screen and (max-width:1023px){
   #main-dock-zone.mdock-enabled{
     --mdock-gap:max(8px,env(safe-area-inset-right,0px));
     --mdock-bottom:calc(.85rem + env(safe-area-inset-bottom,0px));
     box-sizing:border-box;justify-content:flex-end;align-items:flex-end;gap:8px;
-    padding-inline:8px var(--mdock-gap);opacity:1
+    padding-inline:max(8px,env(safe-area-inset-left,0px)) var(--mdock-gap);
   }
   #main-dock-zone.mdock-enabled #main-dock{
     min-width:0;max-width:calc(100% - 54px);margin-bottom:var(--mdock-bottom);
     padding-bottom:.5rem;overflow-x:auto;scrollbar-width:none;
     transform-origin:right center;
-    transition:transform 220ms cubic-bezier(.22,.78,.24,1),opacity 170ms ease,visibility 0s
+    transition:transform 255ms var(--mdock-ease),opacity 180ms ease-out,visibility 0s;
   }
   #main-dock-zone.mdock-enabled #main-dock::-webkit-scrollbar{display:none}
   #main-dock-zone.mdock-enabled.mdock-folded #main-dock{
-    opacity:0;visibility:hidden;pointer-events:none;transform:translateX(44px) scale(.84);
-    transition:transform 210ms cubic-bezier(.22,.78,.24,1),opacity 165ms ease,visibility 0s 210ms
+    opacity:0;visibility:hidden;pointer-events:none;transform:translateX(22px) scale(.88);
+    transition:transform 210ms cubic-bezier(.35,0,.55,1),opacity 165ms ease-in,visibility 0s 210ms;
   }
   #monofy-dock-toggle{
     display:grid;place-items:center;pointer-events:auto;flex:0 0 46px;
-    width:46px;height:46px;margin-bottom:var(--mdock-bottom);padding:0;
-    border:1px solid var(--mw-border,#dde0ec);border-radius:50%;
-    background:var(--mw-paper,#fff);color:var(--mw-text,#252230);
-    box-shadow:0 6px 20px #0f172a24;transition:transform 145ms ease,background-color 145ms ease
+    width:46px;height:46px;margin-bottom:var(--mdock-bottom);padding:0;border-radius:50%;
+    transition:transform 155ms var(--mdock-ease);
   }
   #app-screen.pointer-events-none #monofy-dock-toggle{display:none}
-  #monofy-dock-toggle .mdock-menu-icon,.mdock-folded #monofy-dock-toggle .mdock-fold-icon{display:none}
-  .mdock-folded #monofy-dock-toggle .mdock-menu-icon{display:initial}
-  #monofy-dock-toggle:active,#monofy-zoom-fit:active,#floating-controls .mg-trigger:active{transform:scale(.94)}
+  #monofy-dock-toggle :is(.mdock-menu-icon,.mdock-fold-icon){
+    transform-box:view-box;transform-origin:center;
+    transition:transform 195ms var(--mdock-ease),opacity 145ms ease-out;
+  }
+  #monofy-dock-toggle .mdock-menu-icon{opacity:0;transform:translateY(3px) scale(.78)}
+  #monofy-dock-toggle .mdock-fold-icon{opacity:1;transform:none}
+  .mdock-folded #monofy-dock-toggle .mdock-menu-icon{opacity:1;transform:none}
+  .mdock-folded #monofy-dock-toggle .mdock-fold-icon{opacity:0;transform:translateY(-3px) scale(.78)}
+  #monofy-dock-toggle:active,#monofy-zoom-fit:active{transform:scale(.93)}
   #monofy-dock-toggle:focus-visible,#monofy-zoom-fit:focus-visible{outline:2px solid #7961ea;outline-offset:2px}
-  #floating-controls .mg-trigger{min-width:44px;min-height:44px;transition:transform 145ms ease}
-  /* Existing document pinch uses the same zoom as +/−. Release horizontal clipping
-     and anchor wide pages to the start so both edges stay reachable. */
+  #floating-controls .mg-trigger{min-width:44px;min-height:44px}
+  /* Keep the same document scale and pinch handler as +/−. */
   #main-canvas{overflow-x:auto;align-items:flex-start}
   #print-area{width:max(var(--page-w),calc(100% / var(--doc-zoom)));min-width:0;transition:none}
   #pwa-install-btn:not(.hidden-state){left:max(.5rem,env(safe-area-inset-left));right:auto;top:3.5rem}
   #zoom-panel button{display:grid;place-items:center;min-width:44px;min-height:44px}
   #monofy-zoom-fit{border-top:1px solid var(--mw-border,#dde0ec);transition:transform 145ms ease}
-  .mg[open]{animation:mdock-guide-in 220ms cubic-bezier(.22,.78,.24,1) both}
-  .mg-msg{animation:mdock-msg-in 165ms ease-out both}
+}
+@media screen and (max-width:1023px) and (hover:none){
+  #main-dock .dock-btn .dock-icon{transition:transform 145ms var(--mdock-ease)}
+  #main-dock .dock-btn:hover .dock-icon{transform:none}
+  #main-dock .dock-btn:active .dock-icon{transform:scale(.92)}
 }
 @media screen and (max-width:1023px) and (max-height:500px){
   #floating-controls #page-tracker{display:none}
 }
-@keyframes mdock-guide-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@keyframes mdock-msg-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
-  @media screen and (max-width:1023px){
-    #monofy-dock-toggle{background:var(--mw-glass,#ffffffc7);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@media screen and (prefers-reduced-transparency:reduce),screen and (prefers-contrast:more){
+  #main-dock-zone :is(#main-dock,#monofy-dock-toggle){
+    background:var(--mdock-solid);border-color:var(--mdock-line);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
-@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
-  #monofy-dock-toggle{background:var(--mw-paper,#fff);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media screen and (forced-colors:active){
+  #main-dock-zone :is(#main-dock,#monofy-dock-toggle){
+    background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  #main-dock-zone #main-dock .dock-btn:not(.bg-primary-600){color:CanvasText}
 }
 @media (prefers-reduced-motion:reduce){
-  #main-dock-zone.mdock-enabled #main-dock,#main-dock-zone.mdock-enabled.mdock-folded #main-dock,#monofy-dock-toggle,#monofy-zoom-fit,#floating-controls .mg-trigger{transition:none}
-  .mg[open],.mg-msg{animation:none}
-  @media screen and (max-width:1023px){#print-area{transition:none}}
+  #main-dock-zone,#main-dock-zone.mdock-enabled #main-dock,#main-dock-zone.mdock-enabled.mdock-folded #main-dock,
+  #monofy-dock-toggle,#monofy-dock-toggle :is(.mdock-menu-icon,.mdock-fold-icon),#monofy-zoom-fit,
+  #main-dock .dock-btn,#main-dock .dock-btn .dock-icon{transition:none}
+  #main-dock .dock-btn:active,#main-dock .dock-btn:hover .dock-icon{transform:none}
 }
 @media print{.mdock-mobile-only{display:none!important}}

@@ -1,0 +1,32 @@
+.mrg-trigger{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--mw-border,#d9dbe6);background:var(--mw-paper,#fff);color:var(--mw-text,#191a23);font:650 12px/1 system-ui;box-shadow:0 4px 16px #16193715}
+.mrg-trigger[aria-expanded=true]{color:var(--mw-accent,#493cc4);border-color:currentColor}
+.mrg{position:fixed;z-index:65;top:76px;bottom:112px;right:max(12px,env(safe-area-inset-right,0px));width:340px;max-width:calc(100vw - 24px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--mw-border,#d9dbe6);border-radius:20px;background:var(--mw-paper,#fff);color:var(--mw-text,#191a23);box-shadow:0 16px 56px #15132c30;font:14px/1.4 system-ui;animation:mrg-enter .22s cubic-bezier(.18,.75,.35,1) both}
+.mrg[hidden]{display:none!important}
+.mrg header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:15px 16px 11px;border-bottom:1px solid var(--mw-border,#d9dbe6)}
+.mrg h2{font-size:19px;font-weight:730;margin:1px 0 0}.mrg-eyebrow{font-size:10px;letter-spacing:.12em;font-weight:750;color:var(--mw-accent,#493cc4)}
+.mrg-credit,.mrg-note,.mrg-results p{font-size:12px;color:var(--mw-muted,#5d6276)}
+.mrg form{display:grid;gap:6px;padding:12px 16px;border-bottom:1px solid var(--mw-border,#d9dbe6)}
+.mrg form>label{font-size:13px;font-weight:630}.mrg-query-row{display:flex;gap:6px;align-items:stretch}
+.mrg input[type=search]{flex:1;min-width:0;min-height:44px;border:1px solid var(--mw-border,#d9dbe6);border-radius:10px;padding:9px;background:var(--mw-fill,#f2f2f8);font-size:16px;color:var(--mw-text,#191a23)}
+.mrg button{min-height:44px;padding:0 11px;border-radius:10px;background:var(--mw-fill,#f2f2f8);color:var(--mw-text,#191a23);font-weight:650}
+.mrg button[type=submit]{background:var(--mw-accent,#493cc4);color:white}.mrg header button{min-width:44px;font-size:20px}
+.mrg-check{display:flex;align-items:center;gap:8px;min-height:36px}.mrg-check input{width:17px;height:17px;accent-color:var(--mw-accent,#493cc4)}
+.mrg-results{overflow:auto;min-height:0;flex:1;padding:10px 16px 16px;overscroll-behavior:contain}
+.mrg-results ul{padding:0;list-style:none}.mrg-results li{border:1px solid var(--mw-border,#d9dbe6);border-radius:12px;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}.mrg-results a{display:block;min-height:36px;font-weight:675;text-decoration:underline;text-underline-offset:.16em}.mrg-results p{margin:3px 0}
+.mrg :focus-visible,.mrg-trigger:focus-visible{outline:2px solid #7869eb;outline-offset:2px}
+@media(min-width:1100px){#app-screen.mrg-open #main-canvas{right:367px}#app-screen.mrg-open #floating-controls{right:385px}}
+@media(max-width:1099px){.mrg{width:390px;top:max(60px,env(safe-area-inset-top,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:540px){.mrg-trigger{width:44px;height:44px;padding:0;justify-content:center}.mrg-trigger span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mrg{top:max(8px,env(safe-area-inset-top,0px));width:auto;left:8px;right:8px;margin:0;max-width:none;bottom:calc(65px + env(safe-area-inset-bottom,0px))}}
+@media(max-height:570px){.mrg{top:max(6px,env(safe-area-inset-top,0px));bottom:calc(52px + env(safe-area-inset-bottom,0px));overflow:auto}.mrg-results{flex:auto;overflow:visible}}
+@media(prefers-reduced-motion:reduce){.mrg{animation:none}}
+@media print{.mrg,.mrg-trigger{display:none!important}#app-screen.mrg-open #main-canvas{right:0}}
+@keyframes mrg-enter{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+
+.mg .mg-research-launch{min-height:38px;text-decoration:underline;text-underline-offset:.17em}
+@media(min-width:1100px){
+  #app-screen.monofy-chat-docked #main-canvas{right:calc(min(27rem,34vw) + 26px)}
+  #app-screen.monofy-chat-docked #floating-controls{right:calc(min(27rem,34vw) + 40px)}
+  body:has(#app-screen.monofy-chat-docked) dialog.mg[open]{z-index:65;inset:76px 12px 110px auto;margin:0;width:min(27rem,34vw);height:auto;max-height:none;animation:mrg-enter .22s cubic-bezier(.18,.75,.35,1) both}
+}
+@media(prefers-reduced-motion:reduce){body:has(#app-screen.monofy-chat-docked) dialog.mg[open]{animation:none}}
+@media print{#app-screen.monofy-chat-docked #main-canvas{right:0}}

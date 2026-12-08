@@ -37,6 +37,14 @@
   attach.type = 'checkbox';
   consent.append(attach, document.createTextNode(' Incluir trechos do trabalho e das referências ao enviar ao Gemini'));
   form.prepend(consent);
+  const app = document.getElementById('app-screen');
+  const wide = matchMedia('(min-width:1100px)');
+  const findSources = document.createElement('button');
+  findSources.type = 'button'; findSources.className='mg-research-launch'; findSources.textContent='Pesquisar fontes';
+  findSources.hidden=true;
+  findSources.onclick = () => window.monofyOpenResearch?.(input.value);
+  find('.mg-actions').append(findSources);
+  window.monofyCloseUiGuide=()=>{if(dialog.open)dialog.close();app?.classList.remove('monofy-chat-docked');};
   const research = document.createElement('div');
   research.className = 'mg-research';
   dialog.append(research);
@@ -58,6 +66,8 @@
   };
   intro();
   window.monofyOpenUiGuide = (useMaterial = false) => {
+    window.monofyCloseResearch?.();
+    findSources.hidden=typeof window.monofyOpenResearch!=='function';
     const approved = useMaterial === true;
     attach.checked = approved;
     const key = window.monofyUiContextKey?.() || '';
@@ -66,12 +76,19 @@
     refresh();
     if (!hasKey() && !busy) status.textContent = 'Para conversar com o guia, configure a chave Gemini em Ajustes.';
     else if (!busy) status.textContent = '';
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      if(wide.matches && app){dialog.show();app.classList.add('monofy-chat-docked');}
+      else dialog.showModal();
+    }
     find('[data-mg=close]').focus();
   };
   trigger.onclick = () => window.monofyOpenUiGuide(false);
   find('[data-mg=close]').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => { if (trigger.getBoundingClientRect().width) trigger.focus(); });
+  dialog.addEventListener('close', () => {
+    app?.classList.remove('monofy-chat-docked');
+    if (trigger.getBoundingClientRect().width && document.getElementById('monofy-research')?.hidden !== false) trigger.focus();
+  });
+  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'&&app?.classList.contains('monofy-chat-docked')){e.stopPropagation();window.monofyCloseUiGuide();}});
   settings.onclick = () => {
     dialog.close();
     if (typeof switchTab === 'function') switchTab('settings');
@@ -83,7 +100,6 @@
     intro(); refresh(); sources();
     if (dialog.open) dialog.close();
   }
-  const app = document.getElementById('app-screen');
   if (app) new MutationObserver(() => {
     if (app.classList.contains('pointer-events-none') || app.classList.contains('hidden-state')) clear();
   }).observe(app, { attributes:true, attributeFilter:['class'] });
