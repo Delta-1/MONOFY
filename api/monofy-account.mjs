@@ -36,8 +36,14 @@ export default async function handler(req,res){
    try{
     const url=new URL(req.url,c.origin);
     if(url.origin!==c.origin||url.pathname!==path)throw Error('callback location');
-    const tokens=await oidc.authorizationCodeGrant(await provider(c),url,{pkceCodeVerifier:flow.verifier,expectedState:flow.state,expectedNonce:flow.nonce,idTokenExpected:true});
-    const user=identity(tokens.claims(),c.owner);
+    const issuer=await provider(c);
+    const tokens=await oidc.authorizationCodeGrant(issuer,url,{pkceCodeVerifier:flow.verifier,expectedState:flow.state,expectedNonce:flow.nonce,idTokenExpected:true});
+    const claims=tokens.claims();
+    let user=identity(claims,c.owner);
+    if(user&&!user.email&&tokens.access_token){
+     const info=await oidc.fetchUserInfo(issuer,tokens.access_token,claims.sub);
+     if(info.sub===claims.sub)user=identity({...claims,email:info.email,email_verified:info.email_verified,name:info.name},c.owner);
+    }
     if(!user?.email||(!c.open&&!user.admin))return redirect(res,'/?conta=restrita');
     await makeDb(c)('monofy_app_users',{method:'POST',query:{on_conflict:'subject'},prefer:'resolution=merge-duplicates,return=minimal',
       body:{subject:user.subject,email:user.email,display_name:user.displayName,last_seen_at:new Date().toISOString()}});
