@@ -103,3 +103,15 @@ test('stream emits text before starting synthesis and ends with MP3',async()=>{
  assert.deepEqual(out.lines.map(x=>x.type),['answer','audio']);
  assert.equal(out.lines[1].audioStatus,'ready');assert.equal(out.lines[1].audio,Buffer.from(mp3).toString('base64'));
 });
+
+test('release precedes ending the response; admissions map to distinct causes',async()=>{
+ const configured=mock();
+ let released=false;
+ const res={setHeader(){},status(code){this.code=code;return this;},json(payload){assert.equal(this.code,200);assert.equal(released,true);assert.ok(payload.answer);}};
+ await makeVoice(ttsEnv,async(url,opts)=>{const u=String(url);if(u.includes('monofy_app_ai_leases')&&opts.method==='DELETE')released=true;return configured.fetcher(url,opts);},()=>{})({method:'POST',headers,body},res);
+ for(const [reason,expectedStatus,expectedCode,expectedLog] of [['busy',429,'busy','admission_busy'],['quota',429,'quota','admission_quota'],['invalid',503,'unavailable','admission_unavailable'],[null,503,'unavailable','admission_unavailable']]){
+  const safeLogs=[],output={};const sanitized={setHeader(){},status(c){output.status=c;return this;},json(d){output.d=d;return this;}};
+  await makeVoice(ttsEnv,async(url,opts)=>String(url).includes('monofy_app_admit_ai')?Response.json(reason):configured.fetcher(url,opts),d=>safeLogs.push(d))({method:'POST',headers,body},sanitized);
+  assert.equal(output.status,expectedStatus);assert.equal(output.d.error,expectedCode);assert.deepEqual(safeLogs,[expectedLog]);
+ }
+});
