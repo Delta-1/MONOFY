@@ -13,6 +13,9 @@
   const status=q('.muc-status'), send=q('[type=submit]'), include=q('[data-muc-include]'), sources=$('muc-sources');
   const options=q('details'), settings=q('[data-muc-settings]'), research=q('[data-muc-research]');
   const sessions=new Map();
+  const storageKey=k=>{const acct=window.monofySharedAccount?.();return acct?.signedIn&&acct.scope?'monofy.ui.v1.'+acct.scope+'.'+encodeURIComponent(k):null;};
+  function restore(k){try{const sk=storageKey(k);const saved=sk&&JSON.parse(localStorage.getItem(sk)||'null');if(saved&&Array.isArray(saved.turns))return saved;}catch{}return {turns:[],text:'',sources:''};}
+  function persist(k=key,s=session){try{const sk=storageKey(k);if(sk&&s)localStorage.setItem(sk,JSON.stringify({...s,turns:s.turns.slice(-30)}));}catch{}}
   let session,key,opener,epoch=0,busy=false,pending=null,returnHome=false;
   const hasKey=()=>typeof getGeminiApiKey==='function'&&Boolean(getGeminiApiKey());
   const cap=(s,n)=>typeof s==='string'?s.trim().slice(0,n):'';
@@ -37,7 +40,8 @@
     const title=cap(obj?.draft?.title,120).replace(/[<>"'&]/g,' ').replace(/\s+/g,' ').trim();
     const sections=(Array.isArray(obj?.draft?.sections)?obj.draft.sections:[]).slice(0,15)
       .map(s=>({heading:cap(s?.heading,100),text:cap(s?.text,12000)})).filter(s=>s.heading&&s.text);
-    return {answer:response,draft:title&&sections.length?{title,sections}:null};
+    const figures=(Array.isArray(obj?.draft?.figures)?obj.draft.figures:[]).slice(0,2).map(f=>({title:cap(f?.title,100),caption:cap(f?.caption,250),labels:(Array.isArray(f?.labels)?f.labels:[]).slice(0,5).map(l=>cap(l,65)).filter(Boolean)})).filter(f=>f.title&&f.labels.length>=2);
+    return {answer:response,draft:title&&sections.length?{title,sections,figures}:null};
   }
   function starter(topic){
     const title=cap(topic,100).replace(/[<>"'&]/g,' ').replace(/\s+/g,' ').trim()||'Nova monografia';
@@ -50,6 +54,11 @@
     ]};
   }
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  function figureImage(f){
+    const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=140+f.labels.length*95;const ctx=canvas.getContext('2d');if(!ctx)return '';
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#172b4d';ctx.font='bold 28px Arial';ctx.textAlign='center';ctx.fillText(f.title,500,52,940);
+    ctx.font='23px Arial';f.labels.forEach((label,i)=>{const y=85+i*95;ctx.fillStyle='#eaf2ff';ctx.fillRect(65,y,870,70);ctx.strokeStyle='#5676a9';ctx.strokeRect(65,y,870,70);ctx.fillStyle='#172b4d';ctx.fillText(label,500,y+43,830);});ctx.font='18px Arial';ctx.fillText('Esquema conceitual gerado por IA · revise a exatidão',500,canvas.height-18,930);return canvas.toDataURL('image/png');
+  }
   function openDraft(draft,button){
     if(!draft||button.disabled)return;
     if(typeof saveDocumentToHistory!=='function'||typeof applyDocumentState!=='function')return;
@@ -60,6 +69,8 @@
         try{if(typeof monofyFlushPending==='function')monofyFlushPending();}catch(_){}
         const id='doc-ui-'+crypto.randomUUID();
         const sections=draft.sections.map(s=>({id:'sec-ui-'+crypto.randomUUID(),title:escape(s.heading),content:s.text.split(/\n+/).filter(Boolean).map(p=>'<p>'+escape(p)+'</p>').join('')}));
+        const figs=(draft.figures||[]).map(f=>{const img=figureImage(f);return img?'<p style="text-align:center"><img src="'+img+'" alt="'+escape(f.title)+'" style="max-width:100%;height:auto"></p><p>'+escape(f.caption||f.title)+' (Esquema conceitual gerado por IA.)</p>':'';}).join('');
+        if(figs){const insertAt=sections.findIndex(s=>/referências bibliográficas/i.test(s.title));sections.splice(insertAt<0?sections.length:insertAt,0,{id:'sec-ui-'+crypto.randomUUID(),title:'Figuras de apoio',content:figs});}
         // The existing save routine takes a cover and slides from the visible editor.
         // Clear both first; the new draft does not borrow another project's metadata.
         const fields=['university','faculty','career','subject','student','professor','city','year'];
@@ -73,7 +84,7 @@
           for(const [f,val] of Object.entries(prior.values)){if($('in-'+f))$('in-'+f).value=val;}
           state.slides=prior.slides;state.logoBase64=prior.logo;state.slideTheme=prior.theme;state.slideLogoTopBase64=prior.top;state.slideLogoBase64=prior.bottom;
         }
-        draft.id=id;
+        draft.id=id;persist();
       }
       const entry=state.history.find(x=>x.id===draft.id);
       if(!entry)throw new Error('draft missing');
@@ -81,6 +92,7 @@
       // A classic project without a logo shouldn't accidentally display the previously open one.
       if(!entry.logo&&typeof setCustomLogo==='function')setCustomLogo('');
       applyDocumentState(entry);
+      const projectKey=String(window.monofyUiContextKey?.()||draft.id);sessions.set(projectKey,session);persist(projectKey,session);
       if(typeof switchTab==='function')switchTab('generator');
       close(true);
     }catch(_){status.textContent='Não foi possível abrir o rascunho. A prévia continua aqui.';}
@@ -95,6 +107,7 @@
       const details=node('details',null,'muc-preview');
       details.append(node('summary','Ver prévia do trabalho'));
       for(const s of turn.draft.sections){details.append(node('h4',s.heading),node('p',s.text));}
+      for(const f of turn.draft.figures||[]){const img=node('img');img.src=figureImage(f);img.alt=f.title;img.style.maxWidth='100%';img.style.height='auto';details.append(img,node('p',f.caption||'Esquema conceitual gerado por IA.'));}
       const button=node('button','Abrir no editor','muc-edit');button.type='button';button.onclick=()=>openDraft(turn.draft,button);
       card.append(details,button);
       a.append(card);
@@ -102,12 +115,12 @@
     log.append(a);
     if(append)scroll();
   }
-  function add(turn){session.turns.push(turn);draw(turn);}
+  function add(turn){session.turns.push(turn);persist();draw(turn);}
   function fill(){
     log.replaceChildren();
     if(!session.turns.length){
       const empty=node('section',null,'muc-intro');
-      empty.append(node('div','✦','muc-symbol'),node('h3','Como posso ajudar?'),node('p','Conte seu tema, o tipo de trabalho e o que você já pesquisou. A Uí pode ajudar a organizar as ideias e montar um rascunho.'));
+      empty.append(node('div','✦','muc-symbol'),node('h3','Como posso ajudar?'),node('p','Conte seu tema, o tipo de trabalho e o que você já pesquisou. A Uí pode escrever e aprofundar seu trabalho enquanto conversa com você.'));
       const idea=node('button','Quero começar uma monografia','muc-idea');idea.type='button';idea.onclick=()=>{input.value='Quero fazer uma monografia sobre ';input.focus();input.setSelectionRange(input.value.length,input.value.length);};
       empty.append(idea);log.append(empty);
     }else session.turns.forEach(t=>draw(t,false));
@@ -125,7 +138,7 @@
   function reset(){
     if(busy)return;
     if(session.turns.length&&!window.confirm('Começar outra conversa? As mensagens desta conversa serão descartadas.'))return;
-    epoch++;session.turns=[];session.text='';session.sources='';input.value='';sources.value='';include.checked=false;fill();input.focus();
+    epoch++;session.turns=[];session.text='';session.sources='';input.value='';sources.value='';include.checked=false;persist();fill();input.focus();
   }
   async function ask(){
     const message=cap(input.value,3500);
@@ -158,7 +171,7 @@
   }
   function close(stayInEditor=false){
     if(!chat.open)return;
-    if(session){session.text=input.value;session.sources=sources.value;}
+    if(session){session.text=input.value;session.sources=sources.value;persist();}
     epoch++;busy=false;pending?.remove();pending=null;
     chat.close();
     if(returnHome&&!stayInEditor)window.goToHub?.();
@@ -170,7 +183,7 @@
     returnHome=fromHome;
     const next=fromHome?'home':String(window.monofyUiContextKey?.()||'conversation');
     key=next;
-    if(!sessions.has(key)){if(sessions.size>=8)sessions.delete(sessions.keys().next().value);sessions.set(key,{turns:[],text:'',sources:''});}
+    if(!sessions.has(key)){if(sessions.size>=8)sessions.delete(sessions.keys().next().value);sessions.set(key,restore(key));}
     session=sessions.get(key);
     opener=document.activeElement;
     input.value=session.text;sources.value=session.sources;

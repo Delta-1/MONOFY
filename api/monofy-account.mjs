@@ -18,7 +18,7 @@ export default async function handler(req,res){
    const user=session(req,c);
    if(!user)return res.status(200).json({signedIn:false,admin:false,sharedAi:false});
    const key=c.aiReady?await readProvider(makeDb(c)).catch(()=>null):null;
-   return res.status(200).json({signedIn:true,admin:user.admin,displayName:user.displayName,sharedAi:!!(key?.enabled&&key.key_ciphertext)});
+   return res.status(200).json({signedIn:true,admin:user.admin,displayName:user.displayName,scope:user.subject,sharedAi:!!(key?.enabled&&key.key_ciphertext)});
   }
   if(action==='login'&&req.method==='GET'){
    const verifier=oidc.randomPKCECodeVerifier(), state=oidc.randomState(), nonce=oidc.randomNonce();

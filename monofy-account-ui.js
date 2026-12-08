@@ -10,7 +10,7 @@
  async function refresh(){
   if(pending)return pending;
   pending=fetch('/api/monofy-account?action=session',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(5000)})
-   .then(r=>r.ok?r.json():null).then(v=>{state={configured:!!v,signedIn:v?.signedIn===true,admin:v?.admin===true,sharedAi:v?.sharedAi===true};})
+   .then(r=>r.ok?r.json():null).then(v=>{state={configured:!!v,signedIn:v?.signedIn===true,admin:v?.admin===true,sharedAi:v?.sharedAi===true,scope:typeof v?.scope==='string'?v.scope:null};})
    .catch(()=>{state={configured:false,signedIn:false,admin:false,sharedAi:false};})
    .finally(()=>{pending=null;window.dispatchEvent(new Event('monofy:account'));});
   return pending;
