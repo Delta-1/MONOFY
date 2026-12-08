@@ -35,7 +35,7 @@
     try{obj=JSON.parse(trimmed);}catch{return {answer:trimmed.startsWith('{')?'O rascunho chegou incompleto. Peça uma versão mais curta ou monte uma estrutura sem IA.':raw,draft:null};}
     const response=cap(obj?.answer,6500)||'Veja a estrutura abaixo e revise o que ainda falta.';
     const title=cap(obj?.draft?.title,120).replace(/[<>"'&]/g,' ').replace(/\s+/g,' ').trim();
-    const sections=(Array.isArray(obj?.draft?.sections)?obj.draft.sections:[]).slice(0,14)
+    const sections=(Array.isArray(obj?.draft?.sections)?obj.draft.sections:[]).slice(0,15)
       .map(s=>({heading:cap(s?.heading,100),text:cap(s?.text,12000)})).filter(s=>s.heading&&s.text);
     return {answer:response,draft:title&&sections.length?{title,sections}:null};
   }
