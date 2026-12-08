@@ -43,3 +43,5 @@ await import('./zoom-focal-build.mjs');
 
 await import('./ui-chat-build.mjs');
 await import('./ui-chat-entry-build.mjs');
+
+await import('./monofy-locale-build.mjs');
