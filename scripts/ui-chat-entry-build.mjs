@@ -33,8 +33,12 @@ hub=exact(hub,"    function renderHub() {",`    window.monofyHomeGo=function(pro
 await writeFile(hubPath,hub);
 const css=await readFile(cssPath,'utf8');
 await writeFile(cssPath,css+`
+#splash-screen{transition:opacity .16s ease,visibility .16s ease}
+body:has(#hub-screen:not(.hidden-state):not(.pointer-events-none)) #app-screen.pointer-events-none{transition-duration:0s}
 #hub-screen{--mu-bg:#fafafa;--mu-surface:#fff;--mu-ink:#181820;--mu-dim:#626474;--mu-line:#e2e1e9;--mu-accent:#6343ce;--mu-soft:#eee9fb;--mu-focus:#6d50d0;isolation:isolate}
-.dark #hub-screen{--mu-bg:#17171b;--mu-surface:#202025;--mu-ink:#f1f0f4;--mu-dim:#b5b1bf;--mu-line:#37353e;--mu-accent:#b79cff;--mu-soft:#302548;--mu-focus:#b99aff}
+.dark #splash-screen{transition:opacity .16s ease,visibility .16s ease}
+body:has(#hub-screen:not(.hidden-state):not(.pointer-events-none)) #app-screen.pointer-events-none{transition-duration:0s}
+#hub-screen{--mu-bg:#17171b;--mu-surface:#202025;--mu-ink:#f1f0f4;--mu-dim:#b5b1bf;--mu-line:#37353e;--mu-accent:#b79cff;--mu-soft:#302548;--mu-focus:#b99aff}
 #hub-screen .mu-home-shell{min-height:100%;background:var(--mu-bg);color:var(--mu-ink);font-family:system-ui,-apple-system,sans-serif}
 .mu-home-head{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--mu-line);background:var(--mu-bg)}
 .mu-home-head-inner{max-width:1120px;margin:auto;padding:.6rem max(1rem,env(safe-area-inset-right)) .6rem max(1rem,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;min-height:60px}
@@ -56,7 +60,7 @@ await writeFile(cssPath,css+`
 @supports(backdrop-filter:blur(1px)){.mu-nav{background:color-mix(in srgb,var(--mu-surface) 89%,transparent);backdrop-filter:blur(16px)}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.mu-nav{background:var(--mu-surface);backdrop-filter:none}}
 @media(max-width:480px){.mu-project-grid{grid-template-columns:minmax(0,1fr)}.mu-project-grid .hub-proj-card{min-height:0}}
-@media(prefers-reduced-motion:reduce){.mu-hero{animation:none}.mu-nav button{transition:none}.mu-nav button:active{transform:none}}
+@media(prefers-reduced-motion:reduce){#splash-screen{transition:none}.splash-logo-anim,.splash-text-anim,.mu-hero{animation:none}.mu-nav button{transition:none}.mu-nav button:active{transform:none}}
 .mu-home-shell :focus-visible{outline:2px solid var(--mu-focus);outline-offset:2px}
 @keyframes mu-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 #monofy-update-notice{position:fixed;z-index:160;top:max(.75rem,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);width:max-content;display:flex;align-items:center;gap:.45rem;padding:.55rem .7rem;border-radius:13px;border:1px solid var(--mw-border,#dedbe6);background:var(--mw-paper,#fff);color:var(--mw-text,#191a23);font-size:.82rem;box-shadow:0 5px 22px #16132c24}
@@ -65,6 +69,13 @@ await writeFile(cssPath,css+`
 
 const bust=s=>s.replaceAll('hub.js?v=classic-3','hub.js?v=classic-4').replaceAll('project-home.css?v=1','project-home.css?v=2');
 let index=bust(await readFile(htmlPath,'utf8'));
+index=exact(index,`            setTimeout(() => {
+                splash.classList.add('splash-hide');
+                setTimeout(() => splash.remove(), 600);
+            }, 900);`,`            requestAnimationFrame(() => {
+                splash.classList.add('splash-hide');
+                setTimeout(() => splash.remove(), 200);
+            });`);
 const start=index.indexOf('            let _swReloaded = false;');
 const end=index.indexOf("            window.addEventListener('load', () => {",start);
 if(start<0||end<0)throw Error('Recarregamento de atualização não encontrado');
