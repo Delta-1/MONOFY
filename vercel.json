@@ -1,1 +1,1 @@
-{"framework":null,"buildCommand":"npm run build","outputDirectory":"dist","headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}],"functions":{"api/monofy-ui.mjs":{"maxDuration":120}}}
+{"framework":null,"buildCommand":"npm run build","outputDirectory":"dist","headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}],"functions":{"api/monofy-ui.mjs":{"maxDuration":120},"api/monofy-voice.mjs":{"maxDuration":60}}}

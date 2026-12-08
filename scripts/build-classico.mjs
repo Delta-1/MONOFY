@@ -47,3 +47,6 @@ await import('./ui-chat-entry-build.mjs');
 await import("./monofy-locale-build.mjs");
 await import("./monofy-admin-build.mjs");
 await import("./monofy-account4-build.mjs");
+
+await import("./monofy-voice-build.mjs");
+await import("./ui-avatar-build.mjs");

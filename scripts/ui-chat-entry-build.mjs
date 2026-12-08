@@ -1,4 +1,4 @@
-import {readFile,writeFile} from 'node:fs/promises';
+import {cp,mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
 const hubPath='dist/hub.js',htmlPath='dist/index.html',cssPath='dist/project-home.css',workerPath='dist/sw.js';
 const exact=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Monofy início: '+a);return s.replace(a,()=>b);};
 const replaceBetween=(s,a,b,newText,after=0)=>{const p=s.indexOf(a,after),q=s.indexOf(b,p+a.length);if(p<0||q<0)throw Error('Monofy início: '+a);return s.slice(0,p)+newText+s.slice(q);};
@@ -110,3 +110,16 @@ const sw=await readFile(workerPath,'utf8');
 const cache=sw.match(/const CACHE_NAME = 'monofy-cache-[^']+';/);
 if(!cache)throw Error('Versão do cache não encontrada');
 await writeFile(workerPath,bust(sw).replace(cache[0],"const CACHE_NAME = 'monofy-cache-home-ui-1';"));
+
+const expectedFan=['studio.webp','slides.webp','monografia.webp','ui.webp'];
+const previews=await readdir('monofy-previews').catch(error=>{if(error.code==='ENOENT')return [];throw error;});
+if(expectedFan.every(file=>previews.includes(file))){
+  await mkdir('dist/monofy-previews',{recursive:true});
+  for(const file of ['studio.webp','slides.webp','monografia.webp','ui.webp'])await cp('monofy-previews/'+file,'dist/monofy-previews/'+file);
+  await cp('monofy-home-fan.js','dist/monofy-home-fan.js');
+  await cp('monofy-home-fan.css','dist/monofy-home-fan.css');
+  const fanHtml=await readFile(htmlPath,'utf8');
+  await writeFile(htmlPath,exact(exact(fanHtml,'</head>','<link rel="stylesheet" href="monofy-home-fan.css?v=1">\n</head>'),'</body>','<script src="monofy-home-fan.js?v=1"></script>\n</body>'));
+  const fanWorker=await readFile(workerPath,'utf8');
+  await writeFile(workerPath,exact(fanWorker,"  'index.html',","  'index.html',\n  'monofy-home-fan.js?v=1',\n  'monofy-home-fan.css?v=1',\n  'monofy-previews/studio.webp',\n  'monofy-previews/slides.webp',\n  'monofy-previews/monografia.webp',\n  'monofy-previews/ui.webp',").replace("const CACHE_NAME = 'monofy-cache-home-ui-1';","const CACHE_NAME = 'monofy-cache-home-ui-2';"));
+}
