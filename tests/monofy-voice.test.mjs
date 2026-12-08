@@ -23,6 +23,7 @@ function mock({ttsOk=true,limit=false}={}){
   if(href.includes('/monofy_app_ai?'))return Response.json([{enabled:true,model:'gemini-model',key_ciphertext:encryptKey(cfg,fakeGemini)}]);
   if(href.includes('/rpc/monofy_app_admit_ai'))return Response.json(limit?'quota':'accepted');
   if(href.includes('/monofy_app_ai_leases?'))return new Response(null,{status:204});
+  if(href.includes('generativelanguage.googleapis.com')&&opts.body.includes('inlineData'))return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({transcript:'  Olá,   Uí.  '})}]}}]});
   if(href.includes('generativelanguage.googleapis.com'))return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'O objetivo explica o que queremos estudar.',searchKeywords:'glucose metabolism insulin resistance'})}]}}]});
   if(href.includes('api.crossref.org'))return Response.json({message:{items:[{DOI:'10.1000/ejemplo',title:['Ref da pesquisa'],issued:{'date-parts':[[2020]]}}]}});
   if(href.includes('elevenlabs.io'))return ttsOk?new Response(mp3,{headers:{'content-type':'audio/mpeg'}}):new Response(sentinel,{status:401});
@@ -43,7 +44,7 @@ test('require account and same origin before tools',async()=>{
 });
 test('status disclosure and no synthesis without key',async()=>{
  const get=await call(env,{method:'GET'});
- assert.deepEqual(get.body,{audioConfigured:false});assert.equal(get.calls.length,0);
+ assert.deepEqual(get.body,{audioConfigured:false,transcriptionConfigured:true});assert.equal(get.calls.length,0);
  const off=await call(env,{});
  assert.equal(off.body.audioStatus,'not_configured');assert.equal(off.body.audio,null);
  assert.equal(off.calls.some(x=>x.url.includes('elevenlabs.io')),false);
@@ -60,7 +61,7 @@ test('Nandinha v4 response, private context minimization, and lease cleanup',asy
 });
 test('mute, outages, and usage limit stay truthful',async()=>{
  const mute=await call(ttsEnv,{body:{...body,audio:false}});assert.equal(mute.body.audioStatus,'off');assert.equal(mute.calls.some(x=>x.url.includes('elevenlabs.io')),false);
- const outage=await call(ttsEnv,{},mock({ttsOk:false}));assert.equal(outage.body.audioStatus,'unavailable');assert.equal(outage.body.audio,null);assert.match(outage.body.answer,/objetivo/);
+ const outage=await call(ttsEnv,{},mock({ttsOk:false}));assert.equal(outage.body.audioStatus,'unavailable');assert.equal(outage.body.audio,null);assert.equal(outage.body.audioReason,'credentials');assert.match(outage.body.answer,/objetivo/);
  const denied=await call(ttsEnv,{},mock({limit:true}));assert.equal(denied.status,429);assert.equal(denied.calls.some(x=>x.url.includes('googleapis.com')||x.url.includes('elevenlabs.io')),false);
 });
 
@@ -73,4 +74,32 @@ test('reviewable terms based on opted-in topics, without external lookup or mute
  const sent=JSON.parse(gemini.body.contents[0].parts[0].text);
  assert.deepEqual(sent.project.topics,['Resistência à insulina']);
  const noProject=await call(env,{body:{...body,suggestSources:true,project:null}});assert.equal(noProject.body.suggestedQuery,null);
+});
+
+test('transcription accepts bounded recording, handles result and shares quotas',async()=>{
+ const wav=Buffer.from('RIFF0000WAVE0000').toString('base64');
+ const spec={body:{action:'transcribe',mimeType:'audio/wav',audioBase64:wav,language:'pt-BR'}};
+ const out=await call(ttsEnv,spec);
+ assert.equal(out.status,200);assert.deepEqual(out.body,{transcript:'Olá, Uí.'});
+ assert.equal(out.calls.some(x=>x.url.includes('elevenlabs')),false);
+ const sent=out.calls.find(x=>x.url.includes('googleapis'));
+ assert.deepEqual(sent.body.contents[0].parts[0],{inlineData:{mimeType:'audio/wav',data:wav}});
+ assert.ok(out.calls.some(x=>x.url.includes('monofy_app_ai_leases')&&x.method==='DELETE'));
+ const wrong=await call(ttsEnv,{body:{...spec.body,mimeType:'audio/ogg'}});
+ assert.equal(wrong.status,400);assert.equal(wrong.calls.length,0);
+ const denied=await call(ttsEnv,spec,mock({limit:true}));
+ assert.equal(denied.status,429);assert.equal(denied.calls.some(x=>x.url.includes('googleapis.com')),false);
+});
+test('stream emits text before starting synthesis and ends with MP3',async()=>{
+ const out={headers:{},lines:[]};
+ const res={setHeader(k,v){out.headers[k]=v;},status(c){out.status=c;return this;},
+  json(){assert.fail('expected a stream');},write(line){out.lines.push(JSON.parse(line));},end(line){out.lines.push(JSON.parse(line));}};
+ const m=mock();
+ await makeVoice(ttsEnv,async(url,opts)=>{
+  if(String(url).includes('elevenlabs.io'))assert.equal(out.lines[0]?.type,'answer');
+  return m.fetcher(url,opts);
+ })({method:'POST',headers,body:{...body,stream:true}},res);
+ assert.equal(out.status,200);assert.match(out.headers['Content-Type'],/x-ndjson/);
+ assert.deepEqual(out.lines.map(x=>x.type),['answer','audio']);
+ assert.equal(out.lines[1].audioStatus,'ready');assert.equal(out.lines[1].audio,Buffer.from(mp3).toString('base64'));
 });
