@@ -7,7 +7,7 @@
     <div class="ma-body"><p class="ma-status" role="status"></p>
       <form hidden autocomplete="off"><h3>IA compartilhada</h3><p class="ma-help">Uma chave para a conta do Monofy. A chave fica no servidor e nunca aparece neste painel depois de salva.</p>
         <label class="ma-toggle"><input type="checkbox" name="enabled"> Ativar IA compartilhada</label>
-        <label for="ma-model">Modelo Gemini</label><input id="ma-model" name="model" type="text" placeholder="Ex.: gemini-3.5-flash-lite" pattern="gemini-[a-zA-Z0-9.-]{2,80}" maxlength="87" required>
+        <label for="ma-preset">Modelo Gemini</label><select id="ma-preset"><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — econômico (padrão)</option><option value="gemini-3.6-flash">Gemini 3.6 Flash — equilibrado</option><option value="gemini-3.8-flash">Gemini 3.8 Flash — avançado</option><option value="custom">Outro modelo Gemini</option></select><label for="ma-model" data-custom-model hidden>Identificador do modelo</label><input id="ma-model" name="model" type="text" placeholder="gemini-..." pattern="gemini-[a-z0-9.\\-]{3,80}" maxlength="87" hidden required><p class="ma-help">A escolha vale para toda a Uí compartilhada. Modelos disponíveis dependem da sua chave e do plano Google.</p>
         <label for="ma-key">Nova chave de API</label><input id="ma-key" name="apiKey" type="password" autocomplete="new-password" maxlength="512" spellcheck="false" autocapitalize="off">
         <p class="ma-help ma-key-state"></p><button type="submit" class="ma-primary">Salvar configuração</button>
       </form>
@@ -17,12 +17,16 @@
   const q=s=>dialog.querySelector(s);
   const form=q('form'), users=q('.ma-users'), status=q('.ma-status');
   const enabled=q('[name=enabled]'), model=q('[name=model]'), key=q('[name=apiKey]');
+  const preset=q('#ma-preset'), customLabel=q('[data-custom-model]');
+  const defaultModel='gemini-3.5-flash-lite';
+  const selectModel=value=>{model.value=value||defaultModel;preset.value=Array.from(preset.options).some(o=>o.value===model.value)?model.value:'custom';model.hidden=customLabel.hidden=preset.value!=='custom';};
+  preset.onchange=()=>{if(preset.value==='custom'){model.hidden=customLabel.hidden=false;model.focus();}else selectModel(preset.value);};
   const submit=q('[type=submit]'), rows=q('tbody');
   const prev=q('.ma-prev'), nextPage=q('.ma-next');
   let offset=0;
   let saved=null, active=null, revision=0, trigger=null;
   const message=(text,kind='')=>{status.textContent=text;status.dataset.kind=kind;};
-  const clear=()=>{saved=null;form.hidden=users.hidden=true;enabled.checked=false;model.value='';key.value='';rows.replaceChildren();};
+  const clear=()=>{saved=null;form.hidden=users.hidden=true;enabled.checked=false;selectModel(defaultModel);key.value='';rows.replaceChildren();};
   function prettyDate(value){
     const x=new Date(value||NaN);
     if(!Number.isFinite(x.valueOf()))return '—';
@@ -32,7 +36,7 @@
     if(!data||typeof data.enabled!=='boolean'||typeof data.configured!=='boolean'||typeof data.model!=='string'||!Array.isArray(data.users))throw Error('invalid');
     saved={configured:data.configured,hasMore:data.hasMore===true};
     enabled.checked=data.enabled;
-    model.value=data.model;
+    selectModel(data.model);
     key.value='';
     q('.ma-key-state').textContent=data.configured?'Já existe uma chave salva. Deixe em branco para mantê-la.':'Nenhuma chave configurada. Informe uma nova para habilitar.';
     form.hidden=users.hidden=false;
