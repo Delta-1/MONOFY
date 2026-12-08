@@ -28,3 +28,5 @@ await import('./guia-build.mjs');
 await import('./institution-logos-build.mjs');
 
 await import('./fluxo-ui-build.mjs');
+
+await import('./dock-mobile-build.mjs');

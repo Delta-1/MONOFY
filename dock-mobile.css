@@ -1,0 +1,61 @@
+.mdock-mobile-only{display:none}
+@media screen and (max-width:1023px){
+  #main-dock-zone.mdock-enabled{
+    --mdock-gap:max(8px,env(safe-area-inset-right,0px));
+    --mdock-bottom:calc(.85rem + env(safe-area-inset-bottom,0px));
+    box-sizing:border-box;justify-content:flex-end;align-items:flex-end;gap:8px;
+    padding-inline:8px var(--mdock-gap);opacity:1
+  }
+  #main-dock-zone.mdock-enabled #main-dock{
+    min-width:0;max-width:calc(100% - 54px);margin-bottom:var(--mdock-bottom);
+    padding-bottom:.5rem;overflow-x:auto;scrollbar-width:none;
+    transform-origin:right center;
+    transition:transform 220ms cubic-bezier(.22,.78,.24,1),opacity 170ms ease,visibility 0s
+  }
+  #main-dock-zone.mdock-enabled #main-dock::-webkit-scrollbar{display:none}
+  #main-dock-zone.mdock-enabled.mdock-folded #main-dock{
+    opacity:0;visibility:hidden;pointer-events:none;transform:translateX(44px) scale(.84);
+    transition:transform 210ms cubic-bezier(.22,.78,.24,1),opacity 165ms ease,visibility 0s 210ms
+  }
+  #monofy-dock-toggle{
+    display:grid;place-items:center;pointer-events:auto;flex:0 0 46px;
+    width:46px;height:46px;margin-bottom:var(--mdock-bottom);padding:0;
+    border:1px solid var(--mw-border,#dde0ec);border-radius:50%;
+    background:var(--mw-paper,#fff);color:var(--mw-text,#252230);
+    box-shadow:0 6px 20px #0f172a24;transition:transform 145ms ease,background-color 145ms ease
+  }
+  #app-screen.pointer-events-none #monofy-dock-toggle{display:none}
+  #monofy-dock-toggle .mdock-menu-icon,.mdock-folded #monofy-dock-toggle .mdock-fold-icon{display:none}
+  .mdock-folded #monofy-dock-toggle .mdock-menu-icon{display:initial}
+  #monofy-dock-toggle:active,#monofy-zoom-fit:active,#floating-controls .mg-trigger:active{transform:scale(.94)}
+  #monofy-dock-toggle:focus-visible,#monofy-zoom-fit:focus-visible{outline:2px solid #7961ea;outline-offset:2px}
+  #floating-controls .mg-trigger{min-width:44px;min-height:44px;transition:transform 145ms ease}
+  /* Existing document pinch uses the same zoom as +/−. Release horizontal clipping
+     and anchor wide pages to the start so both edges stay reachable. */
+  #main-canvas{overflow-x:auto;align-items:flex-start}
+  #print-area{width:max(var(--page-w),calc(100% / var(--doc-zoom)));min-width:0;transition:none}
+  #pwa-install-btn:not(.hidden-state){left:max(.5rem,env(safe-area-inset-left));right:auto;top:3.5rem}
+  #zoom-panel button{display:grid;place-items:center;min-width:44px;min-height:44px}
+  #monofy-zoom-fit{border-top:1px solid var(--mw-border,#dde0ec);transition:transform 145ms ease}
+  .mg[open]{animation:mdock-guide-in 220ms cubic-bezier(.22,.78,.24,1) both}
+  .mg-msg{animation:mdock-msg-in 165ms ease-out both}
+}
+@media screen and (max-width:1023px) and (max-height:500px){
+  #floating-controls #page-tracker{display:none}
+}
+@keyframes mdock-guide-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mdock-msg-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  @media screen and (max-width:1023px){
+    #monofy-dock-toggle{background:var(--mw-glass,#ffffffc7);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  }
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  #monofy-dock-toggle{background:var(--mw-paper,#fff);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #main-dock-zone.mdock-enabled #main-dock,#main-dock-zone.mdock-enabled.mdock-folded #main-dock,#monofy-dock-toggle,#monofy-zoom-fit,#floating-controls .mg-trigger{transition:none}
+  .mg[open],.mg-msg{animation:none}
+  @media screen and (max-width:1023px){#print-area{transition:none}}
+}
+@media print{.mdock-mobile-only{display:none!important}}
