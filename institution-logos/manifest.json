@@ -1,6 +1,51 @@
 [
-  {"label":"UPDS","name":"Universidad Privada Domingo Savio · Cobija, Bolivia","file":"upds.png","source":"https://www.upds.edu.bo/","asset":"https://www.upds.edu.bo/wp-content/uploads/2020/10/logotipo-upds-azul-1.png"},
-  {"label":"UAP","name":"Universidad Amazónica de Pando · Cobija, Bolivia","file":"uap.png","source":"https://uap.edu.bo/","asset":"https://uap.edu.bo/wp-content/uploads/logoua.png"},
-  {"label":"UNITEPC","name":"Universidad Técnica Privada Cosmos · Cobija, Bolivia","file":"unitepc.png","source":"https://unitepc.edu.bo/","asset":"https://unitepc.edu.bo/wp-content/uploads/2026/10/UNITEPC-logo-scaled.png"},
-  {"label":"UFAC","name":"Universidade Federal do Acre · Brasil","file":"ufac.png","source":"https://www.ufac.br/site/ufac/institucional/assessoria-de-comunicacao-social/manual-de-marca","asset":"https://www.ufac.br/site/ufac/institucional/assessoria-de-comunicacao-social/manual-de-marca/ufac_logo_floresta_conhecimento_futuro_colorida.png"}
+  {
+    "label": "UPDS · Azul",
+    "name": "Universidad Privada Domingo Savio · Cobija, Bolivia",
+    "file": "upds-azul.png",
+    "source": "https://www.upds.edu.bo/",
+    "asset": "Imagem enviada pelo usuário"
+  },
+  {
+    "label": "UPDS · Colorida",
+    "name": "Universidad Privada Domingo Savio · Cobija, Bolivia",
+    "file": "upds-colorida.png",
+    "source": "https://www.upds.edu.bo/",
+    "asset": "Imagem enviada pelo usuário"
+  },
+  {
+    "label": "UPDS · Sigla",
+    "name": "Universidad Privada Domingo Savio · Cobija, Bolivia",
+    "file": "upds-sigla.png",
+    "source": "https://www.upds.edu.bo/",
+    "asset": "Imagem enviada pelo usuário"
+  },
+  {
+    "label": "UPDS · Vertical branca",
+    "name": "Universidad Privada Domingo Savio · Cobija, Bolivia",
+    "file": "upds-vertical.png",
+    "source": "https://www.upds.edu.bo/",
+    "asset": "Imagem enviada pelo usuário"
+  },
+  {
+    "label": "UAP",
+    "name": "Universidad Amazónica de Pando · Cobija, Bolivia",
+    "file": "uap.png",
+    "source": "https://uap.edu.bo/",
+    "asset": "https://uap.edu.bo/wp-content/uploads/logoua.png"
+  },
+  {
+    "label": "UNITEPC",
+    "name": "Universidad Técnica Privada Cosmos · Cobija, Bolivia",
+    "file": "unitepc.png",
+    "source": "https://unitepc.edu.bo/",
+    "asset": "https://unitepc.edu.bo/wp-content/uploads/2026/10/UNITEPC-logo-scaled.png"
+  },
+  {
+    "label": "UFAC",
+    "name": "Universidade Federal do Acre · Brasil",
+    "file": "ufac.png",
+    "source": "https://www.ufac.br/site/ufac/institucional/assessoria-de-comunicacao-social/manual-de-marca",
+    "asset": "https://www.ufac.br/site/ufac/institucional/assessoria-de-comunicacao-social/manual-de-marca/ufac_logo_floresta_conhecimento_futuro_colorida.png"
+  }
 ]
