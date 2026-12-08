@@ -25,7 +25,7 @@ export const allowed=(req,c)=>req.headers.host===new URL(c.origin).host;
 export const sameOrigin=(req,c)=>allowed(req,c)&&req.headers.origin===c.origin;
 export const asJson=req=>/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||'');
 export const goodModel=s=>typeof s==='string'&&/^gemini-[a-z\d.-]{3,80}$/.test(s)&&!/[.]{2}/.test(s);
-export const validApiKey=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{20,180}$/.test(s);
+export const validApiKey=s=>typeof s==='string'&&(/^[A-Za-z0-9_-]{20,180}$/.test(s)||/^AQ\.[A-Za-z0-9_-]{16,509}$/.test(s));
 export const encryptKey=(cfg,s)=>seal(cfg.cryptoKey,'monofy:gemini-key:v1',s);
 export const decryptKey=(cfg,s)=>unseal(cfg.cryptoKey,'monofy:gemini-key:v1',s,Number.MAX_SAFE_INTEGER);
 export function makeDb(c,fetcher=fetch){
