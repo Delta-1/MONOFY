@@ -9,7 +9,7 @@
         <label class="ma-toggle"><input type="checkbox" name="enabled"> Ativar IA compartilhada</label>
         <label for="ma-preset">Modelo Gemini</label><select id="ma-preset"><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — econômico (padrão)</option><option value="gemini-3.6-flash">Gemini 3.6 Flash — equilibrado</option><option value="gemini-3.8-flash">Gemini 3.8 Flash — avançado</option><option value="custom">Outro modelo Gemini</option></select><label for="ma-model" data-custom-model hidden>Identificador do modelo</label><input id="ma-model" name="model" type="text" placeholder="gemini-..." pattern="gemini-[a-z0-9.\\-]{3,80}" maxlength="87" hidden required><p class="ma-help">A escolha vale para toda a Uí compartilhada. Modelos disponíveis dependem da sua chave e do plano Google.</p>
         <label for="ma-key">Nova chave de API</label><input id="ma-key" name="apiKey" type="password" autocomplete="new-password" maxlength="512" spellcheck="false" autocapitalize="off">
-        <p class="ma-help ma-key-state"></p><button type="submit" class="ma-primary">Salvar configuração</button>
+        <p class="ma-help ma-key-state"></p><button type="button" data-verify>Verificar chave e modelo</button><button type="submit" class="ma-primary">Salvar configuração</button><p class="ma-help" data-ready></p>
       </form>
       <section hidden class="ma-users"><h3>Usuários</h3><p class="ma-help ma-count"></p><div class="ma-scroll"><table><thead><tr><th scope="col">Nome</th><th scope="col">E-mail da conta</th><th scope="col">Último acesso</th></tr></thead><tbody></tbody></table></div><nav class="ma-pages" aria-label="Páginas de usuários"><button type="button" class="ma-prev">Anterior</button><span class="ma-page" aria-live="polite"></span><button type="button" class="ma-next">Próxima</button></nav></section>
     </div>`;
@@ -21,7 +21,7 @@
   const defaultModel='gemini-3.5-flash-lite';
   const selectModel=value=>{model.value=value||defaultModel;preset.value=Array.from(preset.options).some(o=>o.value===model.value)?model.value:'custom';model.hidden=customLabel.hidden=preset.value!=='custom';};
   preset.onchange=()=>{if(preset.value==='custom'){model.hidden=customLabel.hidden=false;model.focus();}else selectModel(preset.value);};
-  const submit=q('[type=submit]'), rows=q('tbody');
+  const verify=q('[data-verify]'), submit=q('[type=submit]'), rows=q('tbody');
   const prev=q('.ma-prev'), nextPage=q('.ma-next');
   let offset=0;
   let saved=null, active=null, revision=0, trigger=null;
@@ -36,6 +36,8 @@
     if(!data||typeof data.enabled!=='boolean'||typeof data.configured!=='boolean'||typeof data.model!=='string'||!Array.isArray(data.users))throw Error('invalid');
     saved={configured:data.configured,hasMore:data.hasMore===true};
     enabled.checked=data.enabled;
+    enabled.disabled=!data.ready;
+    q('[data-ready]').textContent=data.ready?'':'A chave pode ser verificada e salva agora. A ativação coletiva está temporariamente bloqueada na configuração do servidor.';
     selectModel(data.model);
     key.value='';
     q('.ma-key-state').textContent=data.configured?'Já existe uma chave salva. Deixe em branco para mantê-la.':'Nenhuma chave configurada. Informe uma nova para habilitar.';
@@ -44,6 +46,7 @@
     q('.ma-page').textContent='Página '+(Math.floor(offset/50)+1);
     prev.disabled=offset===0;
     nextPage.disabled=!saved.hasMore;
+    q('.ma-pages').hidden=offset===0&&!saved.hasMore;
     q('.ma-count').textContent=list.length===0?'Nenhuma conta registrada.':list.length+' '+(list.length===1?'conta exibida.':'contas exibidas.');
     const items=list.map(user=>{
       const tr=document.createElement('tr');
@@ -64,9 +67,9 @@
     active?.abort();
     active=new AbortController();
     const id=++revision;
-    const write=!!data;
-    submit.disabled=prev.disabled=nextPage.disabled=true; form.setAttribute('aria-busy','true');
-    message(write?'Salvando configuração…':'Verificando acesso administrativo…');
+    const write=!!data, testing=data?.verifyOnly===true;
+    verify.disabled=submit.disabled=prev.disabled=nextPage.disabled=true; form.setAttribute('aria-busy','true');
+    message(testing?'Consultando o Google…':write?'Salvando configuração…':'Verificando acesso administrativo…');
     try{
       const res=await fetch(write?path:path+'?offset='+nextOffset,{method:write?'POST':'GET',cache:'no-store',credentials:'same-origin',redirect:'error',
         headers:{Accept:'application/json',...(write?{'Content-Type':'application/json'}:{})},
@@ -74,22 +77,24 @@
       if(!dialog.open||id!==revision)return;
       if(!res.ok){
         const failure=await res.json().catch(()=>({}));
-        const reasons={key_rejected:'O Google rejeitou a chave (401/403). Verifique as permissões no AI Studio.',model_unavailable:'O modelo não está disponível para esta chave. Escolha outro.',provider_quota:'Limite do Google atingido. Tente novamente depois.',key_or_model_invalid:'O Google não reconheceu a chave ou o modelo.',invalid_key:'Formato inválido de chave.',invalid_settings:'Confira o formato da chave e do modelo.',provider_unavailable:'Não foi possível consultar o Google. Tente novamente.'};
+        const reasons={activation_not_ready:'Ativação coletiva ainda indisponível. Desmarque ativar e salve a chave primeiro.',storage_unconfirmed:'O banco não confirmou o salvamento. Tente novamente.',missing_key:'Informe uma chave para verificar.',key_rejected:'O Google rejeitou a chave (401/403). Verifique as permissões no AI Studio.',model_unavailable:'O modelo não está disponível para esta chave. Escolha outro.',provider_quota:'Limite do Google atingido. Tente novamente depois.',key_or_model_invalid:'O Google não reconheceu a chave ou o modelo.',invalid_key:'Formato inválido de chave.',invalid_settings:'Confira o formato da chave e do modelo.',provider_unavailable:'Não foi possível consultar o Google. Tente novamente.'};
         if([401,403].includes(res.status))clear();
         message(reasons[failure.error]||errors[res.status]||(write?'Não foi possível salvar a configuração.':'Não foi possível carregar o painel.'),'error');
         return;
       }
       const payload=await res.json();
       if(!dialog.open||id!==revision)return;
+      if(testing){message(payload.verified?'Chave reconhecida pelo Google e modelo disponível. Clique em Salvar configuração.':'Não foi possível confirmar a chave.',payload.verified?'ok':'error');return;}
       offset=write?0:nextOffset;
       display(payload);
       message(write?'Configuração salva com sucesso. Se uma chave foi informada, o Google confirmou o acesso ao modelo.':'Acesso administrativo confirmado.',write?'ok':'');
     }catch(_){
       if(dialog.open&&id===revision)message(write?'Não foi possível confirmar o salvamento. Abra o painel novamente para conferir.':'Não foi possível verificar o acesso. Por segurança, os dados continuam ocultos.','error');
-    }finally{if(id===revision){active=null;submit.disabled=false;prev.disabled=offset===0;nextPage.disabled=!saved?.hasMore;form.removeAttribute('aria-busy');}}
+    }finally{if(id===revision){active=null;verify.disabled=submit.disabled=false;prev.disabled=offset===0;nextPage.disabled=!saved?.hasMore;form.removeAttribute('aria-busy');}}
   }
   prev.onclick=()=>{if(!prev.disabled)void request(null,Math.max(0,offset-50));};
   nextPage.onclick=()=>{if(!nextPage.disabled)void request(null,offset+50);};
+  verify.onclick=()=>{if(!saved||verify.disabled||!form.reportValidity())return;const apiKey=key.value.trim();void request({verifyOnly:true,enabled:false,model:model.value.trim(),...(apiKey?{apiKey}:{})});};
   form.addEventListener('submit',e=>{
     e.preventDefault(); if(!saved||submit.disabled)return;
     const nextKey=key.value.trim();
