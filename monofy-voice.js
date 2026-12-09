@@ -38,7 +38,7 @@
   const playback=new Audio();playback.preload='auto';playback.setAttribute('playsinline','');
   const AC=window.AudioContext||window.webkitAudioContext;
   let audioContext=null, audioGraph=null, audioFrame=0, mediaUrl=null, nativeFallback=null, lastReply='', transcriptionConfigured=false, localVoice=false, sessionAllowed=null;
-  let callTimer=null,callStarted=0,connection=null,ringTimer=null,lastDraft=null,progressive=null;
+  let callTimer=null,callStarted=0,connection=null,ringTimer=null,ringBus=null,lastDraft=null,progressive=null;
   const mediaSource=window.MediaSource;
   const acceptsStream=()=>typeof mediaSource?.isTypeSupported==='function'&&mediaSource.isTypeSupported('audio/mpeg');
   const details=q('#muv-details'),detailsButton=q('[data-muv-details]');
@@ -49,7 +49,7 @@
   const canSpeak=()=>!!window.speechSynthesis&&!!window.SpeechSynthesisUtterance;
   const orb=q('.muv-orb');
   const seenSources=new Set(),searchedQueries=new Set();
-  const setState=(phase,message)=>{if(phase!=='connecting')stopConnectTone();dialog.dataset.phase=phase;status.textContent=message;mini.querySelector('[data-muv-ministatus]').textContent=message+(sourceCount?' · '+sourceCount+' fontes':'');};
+  const setState=(phase,message)=>{if(phase!=='connecting')stopConnectTone();if(phase==='listening'&&!callStarted){callStarted=performance.now();tickTimer();}dialog.dataset.phase=phase;status.textContent=message;mini.querySelector('[data-muv-ministatus]').textContent=message+(sourceCount?' · '+sourceCount+' fontes':'');};
   const language=()=>window.monofyUiLanguage||'pt-BR';
   const speechLang=()=>({'pt-BR':'pt-BR',en:'en-US',es:'es-BO',ja:'ja-JP'}[language()]||'pt-BR');
   function viewport(){const v=window.visualViewport;dialog.style.setProperty('--muv-vh',(v?.height||window.innerHeight)+'px');dialog.style.setProperty('--muv-top',(v?.offsetTop||0)+'px');}
@@ -59,18 +59,19 @@
       if(audioContext?.state!=='running')void audioContext?.resume().catch(()=>{});
     }catch{}
   }
-  function stopConnectTone(){clearInterval(ringTimer);ringTimer=null;}
+  function stopConnectTone(){clearInterval(ringTimer);ringTimer=null;if(ringBus){try{ringBus.disconnect();}catch{}ringBus=null;}}
   function startConnectTone(){
     stopConnectTone();
     const ring=()=>{
       const context=audioContext;
       if(!audioPreference||dialog.dataset.phase!=='connecting'||!isActive()||document.hidden||context?.state!=='running')return;
       try{
+        if(!ringBus){ringBus=context.createGain();ringBus.gain.value=audioPreference?1:0;ringBus.connect(context.destination);}
         for(const offset of [.015,.205]){
           const osc=context.createOscillator(),gain=context.createGain(),t=context.currentTime+offset;
           osc.type='sine';osc.frequency.value=455;gain.gain.setValueAtTime(0.001,t);
           gain.gain.linearRampToValueAtTime(.075,t+.018);gain.gain.exponentialRampToValueAtTime(.001,t+.135);
-          osc.connect(gain);gain.connect(context.destination);osc.start(t);osc.stop(t+.15);
+          osc.connect(gain);gain.connect(ringBus);osc.start(t);osc.stop(t+.15);
           osc.onended=()=>{osc.disconnect();gain.disconnect();};
         }
       }catch{}
@@ -78,6 +79,7 @@
     ring();ringTimer=setInterval(ring,1490);
   }
   function setAudio(on){
+    if(ringBus)ringBus.gain.value=audioPreference?1:0;
     enabled=on&&(ready||canSpeak());
     audioButton.disabled=dialog.dataset.phase!=='connecting'&&!ready&&!canSpeak();
     audioButton.setAttribute('aria-pressed',String(enabled));
@@ -441,7 +443,7 @@
       recording={cancel:()=>{finished=true;cleanup();chunks=[];}};
       pcm.onprocessorerror=()=>{if(allowed())pauseMic('A gravação foi interrompida. Você pode reativar o microfone ou escrever.');};
       clearTimeout(permissionTimeout);waitingMic=false;started=performance.now();
-      setState('listening','Ouvindo você…');refresh();
+      setState('listening','Em chamada · ouvindo você…');refresh();
       const samples=new Uint8Array(meter.fftSize);
       const tick=now=>{
         if(!allowed()||finished)return;
@@ -543,6 +545,7 @@
     else if(dialog.open)detailsButton.focus({preventScroll:true});
   }
   function tickTimer(){
+    if(!callStarted){q('.muv-timer').textContent='--:--';return;}
     const elapsed=Math.max(0,Math.floor((performance.now()-callStarted)/1000));
     q('.muv-timer').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');
   }
@@ -564,7 +567,7 @@
     project=null;project=projectContext();
     q('.muv-project').textContent=project?.title?project.title:'Conversa de estudo';
     setState('connecting','Chamando a Uí…');viewport();dialog.showModal();closeButton.focus({preventScroll:true});setAudio(false);refresh();startConnectTone();
-    clearInterval(callTimer);callStarted=performance.now();tickTimer();callTimer=setInterval(tickTimer,1000);
+    clearInterval(callTimer);callStarted=0;tickTimer();callTimer=setInterval(tickTimer,1000);
     settings=new AbortController();
     const session=settings;
     const timeout=setTimeout(()=>session.abort(),6500);
