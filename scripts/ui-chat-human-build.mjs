@@ -16,7 +16,7 @@ if(legacyStart<0||legacyEnd<0)throw Error('Monofy conversa: resposta de IA não 
 const format=[
   "    try{",
   "      const doc=JSON.parse(payload.text), records=Array.isArray(payload.sources)?payload.sources:[];",
-  "      doc.sourceCards=window.monofyHumanReply?.cleanSources(records)||[];",
+  "      doc.sourceCards=window.monofyHumanReply?.cleanSources(records)||[];\n  "+"      for(const figure of doc.draft?.figures||[]){figure.credits=(figure.sourceIds||[]).map(id=>records.find(s=>s.id===id)).filter(Boolean).map(s=>s.title+(s.year?' ('+s.year+')':'')+': '+s.url);}",
   "      if(Array.isArray(doc.draft?.sections)){",
   "        const cited=records.filter(s=>s?.cited===true&&/^S\\d+$/.test(s.id||''));",
   "        const newRefs=cited.map(s=>'['+s.id+'] '+(s.authors||'Autoria não informada')+' ('+(s.year||'s.d.')+'). '+s.title+'. '+s.journal+'. '+s.url).join('\\n');",

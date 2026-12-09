@@ -22,7 +22,7 @@
     const current=monofyCurrentHistoryEntry();
     if(projectId&&current?.id!==projectId)throw Error('Abra o projeto original para usar estes slides.');
     if(projectId&&current.slides?.length&&!confirm('Substituir os slides deste projeto pela apresentação da Uí?'))return false;
-    const slides=deck.slides.map(slide=>({...newSlideObj(slide.type),heading:slide.heading,body:slide.body,students:'',professor:''}));
+    const slides=deck.slides.map(slide=>({...newSlideObj(slide.type),heading:slide.heading,body:slide.body,image:window.monofyFigures?.image(slide.figure,{slide:true})||'',students:'',professor:''}));
     const fields={slides,presentationScript:deck.script||'',presentationSummary:deck.summary||''};
     if(projectId){
       const entry=monofyUpdateCurrentEntry(fields);

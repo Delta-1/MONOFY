@@ -3,7 +3,7 @@
   const stageNames={
     attachments:'Analisando os arquivos',research:'Buscando referências acadêmicas',
     outline:'Organizando o tema e os materiais',chapters:'Redigindo os capítulos',
-    assemble:'Reunindo o texto e as referências',presentation:'Montando o material da apresentação',
+    figures:'Organizando as figuras de apoio',assemble:'Escrevendo o resumo e a conclusão',presentation:'Montando o material da apresentação',
     answer:'Preparando a resposta',presentationFiles:'Analisando os arquivos e montando a apresentação',
   };
   async function readReply(response,update){

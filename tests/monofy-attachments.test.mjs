@@ -5,7 +5,7 @@ import {randomBytes} from 'node:crypto';
 import {seal} from '../server/account-security.mjs';
 import {readConfig,encryptKey,ORIGIN,SESSION} from '../server/monofy-control.mjs';
 import {prepareAttachments,MAX_FILE_BYTES} from '../server/monofy-attachments.mjs';
-import {makeUi,selectGeneration} from '../api/monofy-ui.mjs';
+import {makeUi,selectGeneration,supportFigure} from '../api/monofy-ui.mjs';
 
 const attachment=(mime,value,name='modelo')=>({name,mime,data:Buffer.from(value).toString('base64')});
 const logo=attachment('image/png',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6txAAAAAASUVORK5CYII=','base64'),'Capa.png');
@@ -62,6 +62,7 @@ const api=makeUi(env,async (url,options)=>{
   if(input.chapter){
    if(shallowFirst){shallowFirst=false;return response({subsections:[{text:'Só um tópico.'}],summary:'Síntese'});}
    return response({
+    figure:input.chapter.kind==='theory'?{kind:'comparison',title:'Contraste de mecanismos',caption:'Compara os mecanismos.',items:[{label:'Mecanismo A',detail:'Diferença específica A.'},{label:'Mecanismo B',detail:'Diferença específica B.'}],sourceIds:[verified,'S99999']}:null,
     subsections:input.chapter.topics.map(()=>({text:'Teste [S123] '+(verified?'['+verified+'] ':'')+expanded()})),
     summary:'Síntese '+input.chapter.heading,
    });
@@ -126,6 +127,9 @@ test('actual bytes reach only configured provider; research gets scoped theme on
  assert.equal(res.value.sources.length,1);
  assert.equal(res.value.sources[0].url,'https://doi.org/10.1000/test-model');
  assert.equal(res.value.sources[0].cited,true);
+ assert.equal(prepared.draft.figures.length,2);
+ assert.equal(prepared.draft.figures[0].section,'Fundamentação');
+ assert.deepEqual(prepared.draft.figures[0].sourceIds,[res.value.sources[0].id]);
  assert(prepared.draft.sections[5].subsections[0].text.includes('['+res.value.sources[0].id+']'));
  assert(prepared.draft.sections[5].subsections[0].text.split(/\s+/).length>550);
  assert.equal(records.filter(r=>r.method==='DELETE').length,1);
@@ -241,7 +245,7 @@ test('PPTX extraction preserves slide order and validates audio signatures',()=>
 test('complete generation streams actual stages and still returns the final document',async()=>{
  const r=await call({turns:turn('Faça uma monografia sobre metabolismo dos lipídios.'),progress:true,researchEnabled:true});
  assert.equal(r.code,200);assert.equal(r.ended,true);
- assert.deepEqual(r.events.filter(e=>e.type==='progress').map(e=>e.stage),['research','outline',...Array(completeChapters.length+1).fill('chapters'),'assemble']);
+ assert.deepEqual(r.events.filter(e=>e.type==='progress').map(e=>e.stage),['research','outline',...Array(completeChapters.length+1).fill('chapters'),'figures','assemble']);
  assert.equal(r.events.at(-1).payload.mode,'complete');
 });
 test('presentation uses the existing document and returns structured slides and notes',async()=>{
@@ -263,4 +267,11 @@ test('an underdeveloped chapter is rewritten before the monograph can be deliver
  const requests=records.filter(record=>record.href.includes('generativelanguage'));
  assert.equal(requests.length,completeChapters.length+3);
  assert.equal(requests.filter(record=>record.body.systemInstruction.parts[0].text.includes('versão anterior deixou lacunas')).length,1);
+});
+
+test('rejects AI photographs and validates independent figure themes',()=>{
+ const raw={title:'Reforma agrária',caption:'Ordem dos marcos.',items:[{label:'Reforma',detail:'Mudança institucional.'},{label:'Implementação',detail:'Aplicação regional.'}],sourceIds:['S01','S02']};
+ assert.equal(supportFigure({...raw,kind:'photo'},[]),null);
+ assert.equal(supportFigure({...raw,kind:'timeline'},[{id:'S01',abstract:'Resumo'}]).kind,'timeline');
+ assert.deepEqual(supportFigure({...raw,kind:'flow'},[{id:'S01',abstract:'Resumo'},{id:'S02'}]).sourceIds,['S01']);
 });

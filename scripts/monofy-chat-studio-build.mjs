@@ -1,5 +1,5 @@
 import {cp,readFile,writeFile} from 'node:fs/promises';
-const assets=['monofy-chat-studio.js','monofy-chat-studio.css','monofy-presentation.js'];
+const assets=['monofy-chat-studio.js','monofy-chat-studio.css','monofy-presentation.js','monofy-figures.js'];
 for(const f of assets)await cp(f,'dist/'+f);
 const once=(source,from,to)=>{
  if(source.split(from).length!==2)throw Error('Monofy apresentações: '+from);
@@ -24,7 +24,7 @@ edit('  let attachments=null,completeFields=null,fullWriting=false;',
     seedPrompt('Crie slides e roteiro para apresentar '+(editorContext()?.rascunho?'este trabalho.':'o tema: '));
   };`);
 edit('  function refresh(){\n    attachments?.sync();completeFields?.sync();','  function refresh(){\n    attachments?.sync();completeFields?.sync();recorder?.sync();');
-edit('      body:JSON.stringify({mode,attachments:','      body:JSON.stringify({mode,progress:true,presentation:materials.presentation||undefined,presentationSource:materials.presentationSource||undefined,attachments:');
+edit('      body:JSON.stringify({mode,attachments:','      body:JSON.stringify({mode,progress:true,presentation:materials.presentation||undefined,presentationSource:materials.presentationSource||undefined,presentationFigures:materials.presentationFigures||undefined,attachments:');
 edit("    const payload=await r.json();","    const payload=await studio.readReply(r,text=>{if(materials.isCurrent())sayProgress(text);});");
 edit("      doc.sourceCards=", "      doc.complete=payload.mode==='complete';\n      doc.sourceCards=");
 edit('return {answer:window.monofyHumanReply','return {complete:obj?.complete===true,presentation:obj?.presentation||null,answer:window.monofyHumanReply');
@@ -48,6 +48,7 @@ edit("        try{materials.attachments=await attachments?.pack();}",`        if
         materials.presentation=request;
         const selectedDraft=complete?.draft||session.turns.findLast(turn=>turn.draft)?.draft;
         if(request){
+          materials.presentationFigures=selectedDraft&&(complete?.draft||!ctx?.rascunho||selectedDraft.id===key)?selectedDraft.figures?.slice(0,5):undefined;
           if(selectedDraft&&(complete?.draft||!ctx?.rascunho)){
             const budget=Math.floor(78000/selectedDraft.sections.length);
             materials.presentationSource=selectedDraft.sections.map(section=>[section.heading,section.text,...(section.subsections||[]).flatMap(part=>[part.heading,part.text])].join('\\n').slice(0,budget)).join('\\n\\n').slice(0,80000);
@@ -55,7 +56,7 @@ edit("        try{materials.attachments=await attachments?.pack();}",`        if
         }
         try{materials.attachments=await attachments?.pack();}`);
 edit('sourceCards:parsed.sourceCards,draft:parsed.draft});',`sourceCards:parsed.sourceCards,draft:parsed.draft,
-        complete:parsed.complete,presentation:parsed.presentation,
+        complete:parsed.complete,presentation:window.monofyFigures.withSlides(parsed.presentation,materials.presentationFigures),
         presentationProject:(complete?.draft?complete.draft.id:(ctx&&monofyCurrentHistoryEntry()?.id))||null,
         audioRequested:/\\b(?:responda|responde|mande|manda)\\b.{0,16}\\b(?:em )?[aá]udio\\b/i.test(message)});`);
 edit('    fullWriting=false;attachments?.clear();completeFields?.close();','    requestAbort?.abort();recorder?.clear();fullWriting=false;attachments?.clear();completeFields?.close();');
@@ -70,10 +71,10 @@ let page=await readFile(html,'utf8'),worker=await readFile(sw,'utf8');
 page=once(page,"                <h4 class=\"text-xs font-bold text-slate-400 uppercase tracking-widest text-center pt-2\">Exportar Formato</h4>","                <button type=\"button\" onclick=\"monofyPresentation.editor()\" class=\"rounded-xl border p-3 text-sm font-bold\">Abrir editor de slides</button>\n                <button type=\"button\" onclick=\"monofyPresentation.assistant()\" class=\"rounded-xl border p-3 text-sm font-bold\">Criar slides e roteiro com a Uí</button>\n                <h4 class=\"text-xs font-bold text-slate-400 uppercase tracking-widest text-center pt-2\">Exportar Formato</h4>");
 page=once(page,"                    <div class=\"relative\" id=\"slides-export-wrap\">","                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.assistant()\">Criar com a Uí</button>\n                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.elements()\">Elementos gráficos</button>\n                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.notes()\">Roteiro</button>\n                    <div class=\"relative\" id=\"slides-export-wrap\">");
 page=once(page,"</body>","<dialog id=\"monofy-presentation-notes\">\n    <header><h2>Notas da apresentação</h2><button type=\"button\" aria-label=\"Fechar\" onclick=\"this.closest('dialog').close()\">×</button></header>\n    <div id=\"monofy-presentation-notes-body\"></div>\n</dialog>\n<dialog id=\"monofy-graphics\">\n    <header><h2>Elementos gráficos</h2><button type=\"button\" aria-label=\"Fechar\" onclick=\"this.closest('dialog').close()\">×</button></header>\n    <div id=\"monofy-graphics-grid\"></div>\n</dialog>\n</body>");
-const scripts=assets.filter(a=>a.endsWith('.js')).map(a=>'<script src="'+a+'?v=2"></script>').join('\n');
+const scripts=assets.filter(a=>a.endsWith('.js')).map(a=>'<script src="'+a+'?v=3"></script>').join('\n');
 page=page.replace(/<script src="ui-chat\.js/,scripts+'\n<script src="ui-chat.js');
-page=once(page,'</head>','<link rel="stylesheet" href="monofy-chat-studio.css?v=2">\n</head>');
-const version=s=>s.replace(/ui-chat\.js\?v=([^"' ]+)/,'ui-chat.js?v=$1-studio-native-export1');
+page=once(page,'</head>','<link rel="stylesheet" href="monofy-chat-studio.css?v=3">\n</head>');
+const version=s=>s.replace(/ui-chat\.js\?v=([^"' ]+)/,'ui-chat.js?v=$1-studio-figures1');
 await writeFile(html,version(page));
-worker=once(worker,"  'index.html',","  'index.html',\n"+assets.map(a=>"  '"+a+"?v=1',").join('\n'));
-await writeFile(sw,version(worker).replace(/(const CACHE_NAME = '[^']+)/,'$1-studio-native-export1'));
+worker=once(worker,"  'index.html',","  'index.html',\n"+assets.map(a=>"  '"+a+"?v=3',").join('\n'));
+await writeFile(sw,version(worker).replace(/(const CACHE_NAME = '[^']+)/,'$1-studio-figures1'));
