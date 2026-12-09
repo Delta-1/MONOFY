@@ -252,7 +252,7 @@
       if(typeof monofyFlushPending==='function')monofyFlushPending();
       const base=projectKey?state.history.find(x=>x.id===projectKey):null;
       const sections=draft.sections.map(p=>({id:'sec-voz-'+crypto.randomUUID(),title:htmlSafe(p.heading),content:p.text.split(/\n+/).filter(Boolean).map(line=>'<p>'+htmlSafe(line)+'</p>').join('')}));
-      const doc={id:'doc-voz-'+crypto.randomUUID(),title:draft.title.replace(/[<>"'&]/g,' ').trim()||'Rascunho da ligação',sections,references:[],cover:base?.cover?structuredClone(base.cover):{},logo:base?.logo||'',date:new Date().toLocaleString(),type:base?.type||'Monografia',slides:[]};
+      const doc={id:'doc-voz-'+crypto.randomUUID(),title:draft.title.replace(/[<>"'&]/g,' ').trim()||'Rascunho da ligação',sections,references:Array.isArray(base?.references)?structuredClone(base.references):[],cover:base?.cover?structuredClone(base.cover):{},logo:base?.logo||'',date:new Date().toLocaleString(),type:base?.type||'Monografia',slides:[]};
       const history=[doc,...state.history];
       localStorage.setItem('monografia_history',JSON.stringify(history));state.history=history;
       if(dialog.open)minimize();
@@ -275,7 +275,7 @@
     panel.append(node('summary',label+': '+draft.title));
     const copy=node('button','Abrir cópia editável');
     copy.type='button';copy.onclick=()=>openVoiceDraft(draft,copy);
-    panel.append(node('p','Revise o texto antes de usar. Abrir uma cópia não substitui o trabalho atual.'),copy);
+    panel.append(node('p','Revise o texto e as fontes antes de usar. A ligação não verifica novas referências automaticamente. Abrir uma cópia não substitui o trabalho atual.'),copy);
     for(const section of draft.sections)panel.append(node('h4',section.heading),node('p',section.text));
     log.lastElementChild?.append(panel);
     if(details.hidden){detailsButton.textContent='Ver rascunho';detailsButton.dataset.notified='true';}
@@ -503,7 +503,9 @@
       if(!sessionAllowed){rollback();pauseMic();return;}
       const audio=enabled&&ready;
       const preferChunks=audio&&acceptsStream();
-      const r=await fetch(endpoint,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({project,turns:prior.slice(-10),audio,stream:true,progressiveAudio:preferChunks,language:language(),previousDraft:lastDraft,suggestSources:suggestions&&!!project?.title,...(capture?{action:'audio-turn',...capture}:{})}),signal:ctl.signal});
+      let remaining=21000;
+      const voiceContext=lastDraft?{...lastDraft,sections:lastDraft.sections.map(section=>{const text=section.text.slice(0,Math.max(0,remaining));remaining-=text.length;return {...section,text};}).filter(section=>section.text)}:null;
+      const r=await fetch(endpoint,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({project,turns:prior.slice(-10),audio,stream:true,progressiveAudio:preferChunks,language:language(),previousDraft:voiceContext,suggestSources:suggestions&&!!project?.title,...(capture?{action:'audio-turn',...capture}:{})}),signal:ctl.signal});
       if(job!==stamp||!isActive())return;
       if(!r.ok){setState('idle',r.status===401?'Entre com Linky para continuar nesta conversa.':r.status===429?'A Uí está ocupada. Aguarde alguns instantes e tente de novo.':r.status===503?'A IA compartilhada não está disponível nesta conta.':'A Uí não respondeu. Você pode tentar novamente.');rollback();pauseMic();return;}
       const valid=()=>job===stamp&&isActive();
