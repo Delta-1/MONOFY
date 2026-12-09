@@ -4,7 +4,7 @@
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let active=null;
   function mount(hero){
-    let timer=null,index=0,paused=false,visible=true,hover=false,focus=false;
+    let timer=null,index=0,paused=false,visible=true;
     const gallery=document.createElement('div');gallery.className='mu-fan';gallery.setAttribute('aria-hidden','true');
     const pause=document.createElement('button');pause.type='button';pause.className='mu-fan-pause';pause.hidden=true;
     hero.prepend(gallery);hero.append(pause);
@@ -27,9 +27,11 @@
       clearInterval(timer);timer=null;
       pause.hidden=motion.matches||available.length<2;
       const label=paused?'Retomar animação das prévias':'Pausar animação das prévias';
-      if(pause.textContent!==label)pause.textContent=label;
-      if(!paused&&!motion.matches&&!document.hidden&&visible&&!hover&&!focus&&available.length>1)
-        timer=setInterval(()=>{index++;paint();},5500);
+      pause.setAttribute('aria-label',label);pause.title=label;
+      pause.dataset.paused=String(paused);
+      pause.textContent=paused?'▶':'Ⅱ';
+      if(!paused&&!motion.matches&&!document.hidden&&visible&&available.length>1)
+        timer=setInterval(()=>{index++;paint();},2700);
     }
     for(const item of items){
       item.img.addEventListener('load',()=>{const current=available[index];available=items.filter(x=>x.img.complete&&x.img.naturalWidth);index=current?Math.max(0,available.indexOf(current)):0;paint();schedule();},{once:true});
@@ -37,10 +39,6 @@
       item.img.src='monofy-previews/'+item.file;
     }
     pause.onclick=()=>{paused=!paused;schedule();};
-    hero.addEventListener('pointerenter',()=>{hover=true;schedule();});
-    hero.addEventListener('pointerleave',()=>{hover=false;schedule();});
-    hero.addEventListener('focusin',()=>{focus=true;schedule();});
-    hero.addEventListener('focusout',e=>{if(!hero.contains(e.relatedTarget)){focus=false;schedule();}});
     const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting===true;schedule();},{threshold:0.2}):null;
     observer?.observe(hero);
     document.addEventListener('visibilitychange',schedule);motion.addEventListener('change',schedule);

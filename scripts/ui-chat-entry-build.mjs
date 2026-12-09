@@ -119,7 +119,7 @@ if(expectedFan.every(file=>previews.includes(file))){
   await cp('monofy-home-fan.js','dist/monofy-home-fan.js');
   await cp('monofy-home-fan.css','dist/monofy-home-fan.css');
   const fanHtml=await readFile(htmlPath,'utf8');
-  await writeFile(htmlPath,exact(exact(fanHtml,'</head>','<link rel="stylesheet" href="monofy-home-fan.css?v=2">\n</head>'),'</body>','<script src="monofy-home-fan.js?v=2"></script>\n</body>'));
+  await writeFile(htmlPath,exact(exact(fanHtml,'</head>','<link rel="stylesheet" href="monofy-home-fan.css?v=3">\n</head>'),'</body>','<script src="monofy-home-fan.js?v=3"></script>\n</body>'));
   const fanWorker=await readFile(workerPath,'utf8');
-  await writeFile(workerPath,exact(fanWorker,"  'index.html',","  'index.html',\n  'monofy-home-fan.js?v=2',\n  'monofy-home-fan.css?v=2',\n  'monofy-previews/studio.webp',\n  'monofy-previews/slides.webp',\n  'monofy-previews/monografia.webp',\n  'monofy-previews/ui.webp',").replace("const CACHE_NAME = 'monofy-cache-home-ui-1';","const CACHE_NAME = 'monofy-cache-home-ui-3';"));
+  await writeFile(workerPath,exact(fanWorker,"  'index.html',","  'index.html',\n  'monofy-home-fan.js?v=3',\n  'monofy-home-fan.css?v=3',\n  'monofy-previews/studio.webp',\n  'monofy-previews/slides.webp',\n  'monofy-previews/monografia.webp',\n  'monofy-previews/ui.webp',").replace("const CACHE_NAME = 'monofy-cache-home-ui-1';","const CACHE_NAME = 'monofy-cache-home-ui-4';"));
 }
