@@ -2,6 +2,7 @@ import {readConfig,session,sameOrigin,prepare,asJson,goodModel,validApiKey,decry
 import {planResearch,relevantWorks,stripChatCitations} from '../server/monofy-academic-relevance.mjs';
 import {paymentConfig,rpc,uuid} from '../server/monofy-payments.mjs';
 import {normalizeOutline,fallbackOutline} from '../server/monofy-outline.mjs';
+import {proseTools,assignedParts} from '../server/monofy-prose.mjs';
 import {runNerd} from '../server/monofy-nerd.mjs';
 import {prepareAttachments,attachmentParts,MAX_BODY_BYTES} from '../server/monofy-attachments.mjs';
 const languages={'pt-BR':'português brasileiro',es:'español',en:'English',ja:'日本語'};
@@ -163,36 +164,69 @@ async function developMonograph({generate,payload,generation,language,hasAttachm
   const written=[];
   let completed=0;
   progress('chapters',0,chapters.length);
-  const words=text=>text.match(/[\p{L}\p{N}]+/gu)?.length||0;
-  const paragraphs=text=>text.split(/\n+/).map(line=>line.trim()).filter(Boolean);
-  const isDeveloped=(text,minimum)=>words(text)>=minimum&&new Set(paragraphs(text).filter(line=>words(line)>=30)).size>=3;
+  const {count:words,prose,developed:isDeveloped,joinDistinct}=proseTools(language);
+  async function recoverable(task,data,tokens){
+   controller.signal.throwIfAborted();
+   try{return await request(task,data,tokens);}
+   catch(error){if(error instanceof SyntaxError||error.message==='incomplete')return null;throw error;}
+  }
 
+  async function writeGroup(items,write){
+   let failure;
+   const settled=await Promise.allSettled(items.map(async(item,i)=>{
+    try{return await write(item,i);}
+    catch(error){if(!failure){failure=error;controller.abort();}throw error;}
+   }));
+   if(failure)throw failure;
+   return settled.map(row=>row.value);
+  }
   async function writeChapter(chapter){
    const theoryChapter=chapter.kind==='theory';
    const minimum=theoryChapter?380:160;
    const direction={
-    theory:'Defina e diferencie conceitos, explique mecanismos e relações, discuta as evidências pertinentes e termine com as implicações para a pergunta. Quando houver resultados divergentes, explique como métodos e contextos podem justificar a diferença.',
-    objectives:'Delimite o problema e a relevância. Formule objetivo geral e objetivos específicos coerentes com a pergunta. Desenvolva a justificativa dos recortes e preserve formulações acadêmicas concisas para os enunciados.',
-    method:'Explique desenho, critérios, fontes, procedimento de coleta ou de busca, método de análise e limitações. Se os registros não comprovarem a execução da coleta ou busca, descreva procedimento proposto ou caracterize a síntese disponível com exatidão.',
-    discussion:'Interprete as evidências em relação a cada objetivo, contraste explicações e resultados quando disponíveis, explique incertezas, implicações, limites e lacunas. Evite recapitular o marco teórico.',
+    theory:'Defina e diferencie conceitos, explique mecanismos e relações, discuta evidências pertinentes e termine com implicações para a pergunta.',
+    objectives:'Delimite o problema e a relevância. Formule objetivo geral e objetivos específicos coerentes com a pergunta.',
+    method:'Explique desenho, critérios, fontes, análise e limitações. Distinga procedimento proposto de coleta realmente executada.',
+    discussion:'Interprete evidências em relação aos objetivos. Discuta contrapontos, incertezas, limites e lacunas.',
    }[chapter.kind];
-   const task='Redija todos os subtópicos do capítulo indicado, na ordem, em prosa acadêmica desenvolvida. Retorne {subsections:[{text}],summary,figure}. Cada subtópico deve ter '+(theoryChapter?'550–850':'230–420')+' palavras próprias, organizadas em pelo menos três parágrafos substantivos com quebras de linha. '+direction+' Não repita subtópicos vizinhos, não inclua os títulos no campo text e não preencha extensão com paráfrases. O summary deve sintetizar achados, limites e relações com os objetivos para uso na conclusão. '+figurePrompt;
-   let subsections=[],summary='',figure=null;
-   for(let attempt=0;attempt<2;attempt++){
-    const result=await request(task+(attempt?' A versão anterior deixou lacunas: redija novamente o capítulo inteiro e desenvolva cada subtópico de forma independente.':''),{...context,outline,chapter},11000);
-    subsections=Array.isArray(result?.subsections)&&result.subsections.length===chapter.topics.length
-     ? chapter.topics.map((topic,i)=>({heading:topic.heading,text:sanitize(clean(result.subsections[i]?.text,15000))})):[];
-    summary=clean(result?.summary,3500);
-    if(summary&&subsections.length&&subsections.every(part=>isDeveloped(part.text,minimum))){figure=supportFigure(result.figure,payload.sourceRecords);break;}
-    subsections=[];
+   const task='Redija SOMENTE os subtópicos solicitados em chapter.topics, na ordem. Retorne {subsections:[{heading,paragraphs:[string]}],summary,figure}. Repita o heading exato de cada subtópico. Cada subtópico deve ter '+(theoryChapter?'490–680':'220–340')+' palavras, em 3 a 5 parágrafos de prosa substantiva. '+direction+' Não repita subtópicos vizinhos, não inclua o título nos parágrafos e não preencha extensão com paráfrases. Se não houver fontes, explicite a lacuna, não invente evidências. '+figurePrompt;
+   const parts=chapter.topics.map(topic=>({heading:topic.heading,scope:topic.scope,text:''}));
+   let summary='',figure=null;
+   const missing=()=>parts.filter(p=>!isDeveloped(p.text,minimum));
+   const run=async (needed,extra='',append=false)=>{
+    const topics=needed.map(({heading,scope})=>({heading,scope}));
+    const result=await recoverable(task+extra,{...context,outline,chapter:{...chapter,topics},
+     ...(extra?{preceding:parts.filter(x=>!needed.includes(x)&&x.text).map(x=>x.heading)}:{}),
+     ...(append?{existing:needed.map(x=>({heading:x.heading,text:x.text}))}:{})},needed.length===1?3400:11000);
+    assignedParts(result,topics).forEach((raw,i)=>{
+     const next=sanitize(prose(raw));
+     const part=needed[i],text=append?joinDistinct(part.text,next):next;
+     if(text&&(!part.text||words(text)>words(part.text)||isDeveloped(text,minimum)))part.text=text;
+    });
+    if(needed.length===parts.length&&!missing().length)summary=clean(result?.summary,3500);
+    figure||=supportFigure(result?.figure,payload.sourceRecords);
+   };
+   await run(parts);
+   let pending=missing();
+   if(pending.length){
+    progress('chapterRepair');
+    await run(pending,' Desenvolva apenas os subtópicos pendentes, sem reescrever os que não constam em chapter.topics.');
    }
-   if(!subsections.length)throw new Error('chapter_depth');
+   for(const part of missing()){
+    if(pending.length>1)await run([part],' Este é o único subtópico da resposta. Desenvolva-o integralmente.');
+    if(!isDeveloped(part.text,minimum))await run([part],' Acrescente novos parágrafos analíticos ao trecho de existing, sem repetir sua abertura. Explore comparações, limites ou implicações ainda não tratados. Se existing estiver vazio, escreva o subtópico completo.',true);
+   }
+   // Word targets guide depth; a substantive shorter part, after targeted repair,
+   // must not prevent the rest of the complete monograph from being delivered.
+   if(parts.some(p=>!isDeveloped(p.text,theoryChapter?235:110)))throw new Error('chapter_depth');
+   // A summary is an input to synthesis, not a gate for a well-developed chapter.
+   if(!summary)summary=parts.map(p=>p.heading+': '+p.text.split('\n\n')[0].slice(0,380)).join('\n').slice(0,3500);
    progress('chapters',++completed,chapters.length);
-   return {heading:chapter.heading,text:'',subsections,summary,figure};
+   return {heading:chapter.heading,text:'',subsections:parts.map(({heading,text})=>({heading,text})),summary,figure};
   }
 
   for(let start=0;start<chapters.length;start+=4){
-   const batch=await Promise.all(chapters.slice(start,start+4).map(writeChapter));
+   const batch=await writeGroup(chapters.slice(start,start+4),writeChapter);
    written.push(...batch);
   }
   progress('figures');
@@ -200,14 +234,51 @@ async function developMonograph({generate,payload,generation,language,hasAttachm
   const figures=written.filter(c=>c.figure).slice(0,5).map(c=>({...c.figure,section:c.heading}));
   progress('assemble');
   const needsAbstract=language!=='English';
-  const synthesis=await request(
-   'Integre a monografia a partir dos capítulos já redigidos. Retorne {opening:[{heading,text}], closing:{heading,text}}. Em opening, escreva primeiro o resumo (propósito, método, achados sustentados, conclusão e palavras-chave), '+(needsAbstract?'depois o Abstract em inglês com Keywords, ':'')+'e por fim a introdução desenvolvida em pelo menos três parágrafos com delimitação, pergunta, justificativa e organização do trabalho. Na conclusão, responda à pergunta, retome os objetivos específicos, integre as evidências e explicite as limitações e implicações em pelo menos três parágrafos. Não introduza resultados inéditos.',
-   {generation,title,brief:context.brief,chapters:written.map(({heading,summary})=>({heading,summary})),sourceRecords:payload.sourceRecords},8000);
-  const opening=synthesis?.opening,closing=synthesis?.closing;
-  const minimumOpen=needsAbstract?3:2;
-  if(!Array.isArray(opening)||opening.length!==minimumOpen||
-     [...opening,closing].some(c=>!clean(c?.heading,120)||words(clean(c?.text,10000))<65)||
-     !isDeveloped(opening.at(-1).text,160)||!isDeveloped(closing.text,160))throw new Error('synthesis');
+  const synthesisData={generation,title,brief:context.brief,
+   chapters:written.map(({heading,summary})=>({heading,summary})),sourceRecords:payload.sourceRecords};
+  const synthesis=await recoverable(
+   'Integre a monografia a partir dos capítulos já redigidos. Retorne {opening:[{heading,text}],closing:{heading,text}}. Em opening, escreva primeiro o resumo (propósito, método descrito com veracidade, achados e palavras-chave), '+(needsAbstract?'depois o Abstract em inglês com Keywords, ':'')+'e por fim a introdução desenvolvida com delimitação, pergunta, justificativa e organização do trabalho. Na conclusão, responda à pergunta, retome objetivos, integre as evidências e explicite limitações e implicações. Não introduza resultados inéditos.',
+   synthesisData,8000);
+  const toSection=x=>({heading:clean(x?.heading,120),text:prose(x,10000)});
+  const labels={
+   'português brasileiro':['Resumo','Introdução','Conclusão'],
+   español:['Resumen','Introducción','Conclusión'],
+   English:['Abstract','Introduction','Conclusion'],
+   日本語:['概要','序論','結論'],
+  }[language]||['Abstract','Introduction','Conclusion'];
+  const parts=[
+   {id:'summary',heading:labels[0],goal:'Resuma propósito, método, evidências, conclusão e palavras-chave em 120 a 180 palavras.',min:65},
+   ...(needsAbstract?[{id:'abstract',heading:'Abstract',goal:'Write in English, mirroring the Portuguese/Spanish/Japanese summary. Include keywords and do not introduce new findings.',min:65}]:[]),
+   {id:'introduction',heading:labels[1],goal:'Escreva a introdução com 220 a 320 palavras: explique contexto, recorte, pergunta, justificativa e ordem do trabalho.',min:160},
+   {id:'conclusion',heading:labels[2],goal:'Escreva a conclusão com 220 a 320 palavras: responda à pergunta, recupere objetivos, aponte limites e implicações, sem resultados novos.',min:160},
+  ];
+  const supplied=Array.isArray(synthesis?.opening)?synthesis.opening:[];
+  const matchKey=x=>clean(x,120).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu,'');
+  const known={summary:/^(resumo|resumen|abstract|概要|要旨)/u,abstract:/^(abstract)/u,introduction:/^(introducao|introduccion|introduction|序論|導入)/u};
+  function valid(part,section,final=false){
+   const min=final?(part.min===65?52:120):part.min;
+   return !!section.text&&(part.min===65?words(section.text)>=min:isDeveloped(section.text,min));
+  }
+  const existing=parts.map((part,i)=>{
+   if(part.id==='conclusion')return toSection(synthesis?.closing);
+   const matches=supplied.filter(x=>known[part.id].test(matchKey(x?.heading)));
+   const candidate=matches.find(x=>!(needsAbstract&&part.id==='summary'&&/^abstract/.test(matchKey(x?.heading))));
+   if(candidate)return toSection(candidate);
+   // Wrong subsection counts cannot shift an existing text into another role.
+   const positional=supplied.length===parts.length-1&&matchKey(supplied[i]?.heading)===matchKey(part.heading);
+   return toSection(positional?supplied[i]:null);
+  });
+  const sections=await writeGroup(parts,async(part,i)=>{
+   const now=existing[i];
+   if(valid(part,now))return {...now,heading:now.heading||part.heading};
+   progress('assembleRepair');
+   const answer=await recoverable('Retorne apenas {heading,text} ou {heading,paragraphs} para a seção solicitada. '+part.goal+' Use só o conteúdo dos capítulos enviados. Não produza outra seção.',{...synthesisData,section:part},3000);
+   const repaired=toSection(answer);
+   const accepted=valid(part,repaired,true)?repaired:valid(part,now,true)?now:null;
+   if(!accepted)throw new Error('synthesis');
+   return {...accepted,heading:accepted.heading||part.heading};
+  });
+  const opening=sections.slice(0,-1),closing=sections.at(-1);
   const section=c=>({heading:clean(c.heading,120),text:sanitize(c.text.trim())});
   return {answer:monographReady[language],draft:{title,sections:[...opening.map(section),...written.map(({summary,figure,...chapter})=>chapter),section(closing)],figures}};
  }finally{controller.abort();}

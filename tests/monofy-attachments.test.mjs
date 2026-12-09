@@ -44,7 +44,7 @@ const completeChapters=[
  chapter('Objetivos','objectives',1),chapter('Metodologia','method',1),
  chapter('Fundamentação','theory',4),chapter('Mecanismos','theory',4),chapter('Discussão','discussion',2),
 ];
-let shallowFirst=false;
+let shallowFirst=false, unevenChapter=false, missingSynthesis=false;
 
 let geminiStatus=200;
 const api=makeUi(env,async (url,options)=>{
@@ -63,6 +63,10 @@ const api=makeUi(env,async (url,options)=>{
   if(input.presentation)return response({title:'Apresentação',slides:[{type:'content',heading:'Ponto principal',body:'Texto do slide'}],script:'Fala inicial.',summary:'Resumo.'});
   if(input.chapter){
    if(input.generation?.topic==='Roteiro curto')return response({subsections:[{text:'Só um tópico.'}],summary:'Síntese'});
+   if(unevenChapter&&input.chapter.kind==='theory'&&input.chapter.heading==='Fundamentação'){
+    if(input.chapter.topics.length===4)return response({subsections:input.chapter.topics.map((p,i)=>i===2?{heading:p.heading,paragraphs:['Pequeno demais.']}:{heading:p.heading,paragraphs:expanded().split('\n').map(line=>'PRESERVADO '+line)})});
+    if(input.chapter.topics.length===1){const b=Array(28).fill('As diferenças de contexto devem ser avaliadas com os critérios apresentados nesta análise.').join(' ');return response({text:b+' '+b.replaceAll('contexto','método')+' '+b.replaceAll('contexto','aplicação')});}
+   }
    if(shallowFirst){shallowFirst=false;return response({subsections:[{text:'Só um tópico.'}],summary:'Síntese'});}
    return response({
     figure:input.chapter.kind==='theory'?{kind:'comparison',title:'Contraste de mecanismos',caption:'Compara os mecanismos.',items:[{label:'Mecanismo A',detail:'Diferença específica A.'},{label:'Mecanismo B',detail:'Diferença específica B.'}],sourceIds:[verified,'S99999']}:null,
@@ -70,6 +74,8 @@ const api=makeUi(env,async (url,options)=>{
     summary:'Síntese '+input.chapter.heading,
    });
   }
+  if(input.section&&missingSynthesis)return response({heading:input.section.heading,paragraphs:expanded(180).split('\n')});
+  if(Array.isArray(input.chapters)&&missingSynthesis)return response({opening:[{heading:'Resumo',text:expanded(90)},{heading:'Introdução',text:expanded(180)}],closing:{heading:'Conclusão',text:expanded(180)}});
   if(Array.isArray(input.chapters))return response({
    opening:[{heading:'Resumo',text:expanded(90)},...(options.body.includes('depois o Abstract')?[{heading:'Abstract',text:expanded(90)}]:[]),{heading:'Introdução',text:expanded(180)}],
    closing:{heading:'Conclusão',text:expanded(180)},
@@ -277,7 +283,7 @@ test('an underdeveloped chapter is rewritten before the monograph can be deliver
  assert.equal(res.code,200);
  const requests=records.filter(record=>record.href.includes('generativelanguage'));
  assert.equal(requests.length,completeChapters.length+3);
- assert.equal(requests.filter(record=>record.body.systemInstruction.parts[0].text.includes('versão anterior deixou lacunas')).length,1);
+ assert.equal(requests.filter(record=>record.body.systemInstruction.parts[0].text.includes('apenas os subtópicos pendentes')).length,1);
 });
 
 test('rejects AI photographs and validates independent figure themes',()=>{
@@ -334,4 +340,33 @@ test('recovers from two malformed plans for the reported topic and still deliver
  assert.ok(doc.draft.sections.some(x=>x.heading==='Evidências e aplicações'&&x.subsections.every(p=>p.text.split(/\s+/).length>550)));
  assert.ok(doc.draft.sections.some(x=>x.heading==='Conclusão'));
  assert.ok(r.events.some(e=>e.stage==='outlineRepair'));
+});
+
+test('one short subsection is redrafted without touching the others; missing summary does not discard the chapter',async()=>{
+ records.length=0;unevenChapter=true;
+ try{
+  const res=await call({language:'pt-BR',completeTopic:'Metabolismo dos lipídios',turns:turn('Faça uma monografia'),progress:true});
+  const final=res.events.at(-1);
+  assert.equal(final.status,200);
+  const document=JSON.parse(final.payload.text).draft;
+  const completed=document.sections.find(x=>x.heading==='Fundamentação').subsections;
+  assert.equal(completed.length,4);
+  assert.match(completed[0].text,/PRESERVADO/);
+  assert.match(completed[2].text,/As diferenças de contexto/);
+  assert.ok(res.events.some(e=>e.stage==='chapterRepair'));
+  const calls=records.filter(x=>x.href.includes('generativelanguage')).map(x=>JSON.parse(x.body.contents[0].parts[0].text)).filter(x=>x.chapter?.heading==='Fundamentação');
+  assert.deepEqual(calls.map(x=>x.chapter.topics.map(y=>y.heading)),[['Fundamentação 1','Fundamentação 2','Fundamentação 3','Fundamentação 4'],['Fundamentação 3']]);
+ }finally{unevenChapter=false;}
+});
+
+test('repairs an omitted abstract without repeating the introduction or conclusion',async()=>{
+ records.length=0;missingSynthesis=true;
+ try{
+  const r=await call({language:'pt-BR',completeTopic:'Metabolismo dos lipídios',turns:turn('Faça uma monografia'),progress:true});
+  const final=r.events.at(-1);
+  assert.equal(final.status,200);
+  assert.equal(JSON.parse(final.payload.text).draft.sections[1].heading,'Abstract');
+  const calls=records.filter(x=>x.href.includes('generativelanguage')).map(x=>JSON.parse(x.body.contents[0].parts[0].text)).filter(x=>x.section?.id);
+  assert.deepEqual(calls.map(x=>x.section.id),['abstract']);
+ }finally{missingSynthesis=false;}
 });

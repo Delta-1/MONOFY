@@ -2,8 +2,8 @@
   'use strict';
   const stageNames={
     attachments:'Analisando os arquivos',research:'Buscando referências acadêmicas',
-    outline:'Organizando o tema e os materiais',outlineRepair:'Ajustando a estrutura da monografia',chapters:'Redigindo os capítulos',
-    figures:'Organizando as figuras de apoio',assemble:'Escrevendo o resumo e a conclusão',presentation:'Montando o material da apresentação',
+    outline:'Organizando o tema e os materiais',outlineRepair:'Ajustando a estrutura da monografia',chapters:'Redigindo os capítulos',chapterRepair:'Desenvolvendo os trechos que faltam',
+    figures:'Organizando as figuras de apoio',assemble:'Escrevendo o resumo e a conclusão',assembleRepair:'Revisando a introdução, o resumo e a conclusão',presentation:'Montando o material da apresentação',
     nerdPlan:'Delimitando a pergunta de pesquisa',nerdSearch:'Buscando artigos em bases acadêmicas',nerdCompare:'Comparando evidências e avaliando lacunas',
     answer:'Preparando a resposta',presentationFiles:'Analisando os arquivos e montando a apresentação',
   };
