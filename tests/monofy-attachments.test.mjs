@@ -132,7 +132,7 @@ test('actual bytes reach only configured provider; research gets scoped theme on
  assert.deepEqual(prepared.draft.figures[0].sourceIds,[res.value.sources[0].id]);
  assert(prepared.draft.sections[5].subsections[0].text.includes('['+res.value.sources[0].id+']'));
  assert(prepared.draft.sections[5].subsections[0].text.split(/\s+/).length>550);
- assert.equal(records.filter(r=>r.method==='DELETE').length,1);
+ assert(!records.some(x=>/admit_ai|ai_usage|ai_leases/.test(x.href)));
 });
 test('non-owner guide limits are enforced after model reply; attachment data not leaked to indexes',async()=>{
  records.length=0;
