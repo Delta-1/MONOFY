@@ -1363,7 +1363,7 @@
                     <div class="flex-1"></div>
 
                     <button onclick="generateSlidesWithAI()" id="btn-generate-slides-ai" type="button" class="flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow">
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Gerar com IA
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i> Opções de slides
                     </button>
 
                     <div class="relative" id="slides-export-wrap">
@@ -1457,7 +1457,7 @@
             </div>
             <nav class="ms-views" aria-label="Vistas do projeto">
                 <button type="button" class="ms-button" aria-label="Início" title="Início" onclick="goToHub()"><i data-lucide="home"></i></button>
-                <button type="button" class="ms-button" onclick="switchTab('generator')"><i data-lucide="file-text"></i> Monografia</button>
+                <button type="button" class="ms-button" onclick="hubOpenEditor({skipOnboarding:true})"><i data-lucide="file-text"></i> Monografia</button>
                 <button type="button" class="ms-button" aria-current="page" onclick="switchTab('slides')"><i data-lucide="presentation"></i> Slides</button>
                 <button type="button" class="ms-button" onclick="monofyPresentation.chat()"><i data-lucide="message-circle"></i> Uí</button>
             </nav>
@@ -4852,11 +4852,8 @@ ${original}`;
             const logoBottomSize = state.slideLogoSize || 36;
             const logo = state.slideLogoBase64
                 ? `<img src="${state.slideLogoBase64}" style="max-height:${logoBottomSize}px; max-width:${logoBottomSize * 3.3}px; object-fit:contain;">`
-                : `<span style="font-size:10px; opacity:.6; color:${theme.light};">SEU LOGO</span>`;
-            const watermark = `<div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; opacity:.06; pointer-events:none;">
-                <i data-lucide="graduation-cap" style="width:55%; height:55%; color:${theme.accent};"></i>
-            </div>`;
-            const bottomBar = `<div style="position:absolute; left:0; right:0; bottom:0; height:11%; background:${theme.bar}; display:flex; align-items:center; justify-content:center; z-index:1;">${logo}</div>`;
+                : '';
+            const bottomBar = logo ? `<div style="position:absolute; left:0; right:0; bottom:0; height:11%; background:${theme.bar}; display:flex; align-items:center; justify-content:center; z-index:1;">${logo}</div>` : '';
             const imageInner = s.image ? `<img src="${s.image}" style="width:100%; max-height:30cqw; object-fit:contain; border-radius:6px; pointer-events:none;">` : '';
             const image = s.image ? slideFieldWrap(s, 'image', { x: 63, y: 24, w: 30 }, editable, imageInner) : '';
             const objects=window.monofyPresentation?.objectMarkup(s,editable)||'';
@@ -4868,7 +4865,6 @@ ${original}`;
                 const studentsInner = `<div style="text-align:left; font-size:calc(var(--slide-text-scale,1) * 1.85cqw); color:${theme.text};"><b>DISCENTES:</b><br><span ${ce} ${editAttrs} data-field="students" style="outline:none;">${escapeHtml(s.students || '')}</span></div>`;
                 const professorInner = `<div style="text-align:right; font-size:calc(var(--slide-text-scale,1) * 1.85cqw); color:${theme.text};"><b>DOCENTE:</b><br><span ${ce} ${editAttrs} data-field="professor" style="outline:none;">${escapeHtml(s.professor || '')}</span></div>`;
                 return `<div class="slide-canvas-box" style="position:relative; width:100%; height:100%; background:${bg}; font-family:Arial, sans-serif; container-type:inline-size; box-sizing:border-box; ${textScaleVar}">
-                    ${watermark}
                     ${image}
                     ${objects}
                     <div style="position:absolute; top:6%; left:6%; z-index:1;">${state.slideLogoTopBase64 ? `<img src="${state.slideLogoTopBase64}" style="max-height:${logoTopSize}px; max-width:${logoTopSize * 4.1}px; object-fit:contain;">` : ''}</div>
@@ -4881,7 +4877,6 @@ ${original}`;
             if (s.type === 'closing') {
                 const headingInner = `<div ${ce} ${editAttrs} data-field="heading" style="text-align:center; font-size:calc(var(--slide-text-scale,1) * 4.4cqw); font-weight:800; color:${theme.accent}; outline:none;">${escapeHtml(s.heading || '')}</div>`;
                 return `<div class="slide-canvas-box" style="position:relative; width:100%; height:100%; background:${bg}; font-family:Arial, sans-serif; container-type:inline-size; box-sizing:border-box; ${textScaleVar}">
-                    ${watermark}
                     ${image}
                     ${objects}
                     ${slideFieldWrap(s, 'heading', { x: 10, y: 40, w: 80 }, editable, headingInner)}
@@ -4895,7 +4890,6 @@ ${original}`;
             const headingInner = `<div ${ce} ${editAttrs} data-field="heading" style="text-align:${headingAlign}; font-size:calc(var(--slide-text-scale,1) * 3.8cqw); font-weight:800; ${s.type === 'conclusion' ? 'text-transform:uppercase;' : ''} color:${theme.accent}; outline:none;">${escapeHtml(s.heading || '')}</div>`;
             const bodyInner = `<div ${ce} ${editAttrs} data-field="body" style="font-size:calc(var(--slide-text-scale,1) * 2.3cqw); line-height:1.4; color:${theme.text}; outline:none; white-space:pre-wrap;">${escapeHtml(s.body || '')}</div>`;
             return `<div class="slide-canvas-box" style="position:relative; width:100%; height:100%; background:${bg}; font-family:Arial, sans-serif; container-type:inline-size; box-sizing:border-box; overflow:hidden; ${textScaleVar}">
-                ${watermark}
                 ${image}
                     ${objects}
                 ${slideFieldWrap(s, 'heading', { x: 7, y: 6, w: 86 }, editable, headingInner)}
@@ -5431,7 +5425,7 @@ El campo "body" debe ser texto simple corto (puedes usar saltos de línea con \\
                 slide.background = { color: (s.bgColor || theme.bg).replace('#', '') };
 
                 if (s.type !== 'cover') {
-                    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 5.0, w: 10, h: 0.63, fill: { color: theme.bar.replace('#', '') } });
+                    if (logoBottom) slide.addShape(pptx.ShapeType.rect, { x: 0, y: 5.0, w: 10, h: 0.63, fill: { color: theme.bar.replace('#', '') } });
                     if (logoBottom) {
                         const lw = 1.4 * logoBottomScale, lh = 0.5 * logoBottomScale;
                         slide.addImage({ data: logoBottom, x: 5 - lw / 2, y: 5.32 - lh / 2, w: lw, h: lh, sizing: { type: 'contain', w: lw, h: lh } });

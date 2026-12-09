@@ -101,3 +101,16 @@ body.monofy-slides-active #main-dock-zone,body.monofy-slides-active #hub-focus-b
 #tab-slides .ms-top h2{margin:0}
 #tab-slides .ms-views{max-width:calc(100vw - 1rem)}
 @media(max-width:375px){#tab-slides .ms-views .ms-button{padding-inline:.45rem;font-size:.74rem}}
+@media(max-width:1000px){
+  #tab-slides .ms-stage{display:contents}
+  #tab-slides #slide-canvas-wrap{order:0;align-self:center}
+  #tab-slides .ms-pages{order:1}
+  #tab-slides .ms-toolbar{order:2;align-self:center}
+  #tab-slides .ms-side{order:3}
+  #tab-slides .ms-stage>p{order:4;text-align:center}
+}
+@media(pointer:coarse){
+  #slide-canvas-wrap .slide-drag-wrap:not(.ms-object) .slide-drag-handle{
+    left:auto!important;right:1px;top:0!important;opacity:.72
+  }
+}
