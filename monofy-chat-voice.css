@@ -31,3 +31,6 @@
 #monofy-ui-chat .muc-voice-tray .muc-audio-bubble{flex:1 1 11rem}
 #monofy-ui-chat .muc-audio-bubble [hidden]{display:none!important}
 @media(max-width:460px){#monofy-ui-chat .muc-composer{gap:.18rem}#monofy-ui-chat .muc-audio-bubble{width:min(100%,14rem)}}
+
+#monofy-ui-chat .muc-project-include{display:flex;align-items:center;gap:.5rem;font-size:.86rem;line-height:1.4;margin:.35rem 0 .6rem;cursor:pointer}
+#monofy-ui-chat .muc-project-include input{accent-color:#a88bf2;width:1rem;height:1rem;flex:none}

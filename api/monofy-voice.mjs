@@ -215,4 +215,8 @@ export function makeVoice(env=process.env,fetcher=fetch,log=reason=>console.info
   }
  };
 }
-export default makeVoice();
+// Voice is paused in production; keep the implementation for reversible restoration.
+export default function voicePaused(_req,res){
+ res.setHeader('Cache-Control','no-store');
+ return res.status(410).json({error:'voice_disabled'});
+}

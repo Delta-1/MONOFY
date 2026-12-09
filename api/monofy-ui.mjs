@@ -34,13 +34,21 @@ const draftQuestion={
  es:'¿Cuál es el tema o la pregunta clave de tu monografía?',
  ja:'論文のテーマ、または中心となる問いは何ですか？'
 };
+const focusQuestion={
+ 'pt-BR':'Qual parte desse tema você quer abordar? Pode me dizer um recorte ou uma pergunta-chave.',
+ en:'Which part of this topic should the paper focus on? A narrower angle or key question is enough.',
+ es:'¿En qué parte del tema quieres enfocarte? Basta con un recorte o una pregunta clave.',
+ ja:'このテーマのどの部分に焦点を当てますか？対象や中心となる問いを教えてください。'
+};
+const broadTopic=/^(?:(?:sobre|about|tema:?)\s+)?(?:medicina|medicine|salud|sa[uú]de|health|biologia|biology|educa[cç][aã]o|education|tecnologia|technology|direito|law|hist[oó]ria|history|anatomia|anatomy|enfermagem|cardiologia|bioqu[ií]mica|economia|psychology|psicologia|meio ambiente|intelig[eê]ncia artificial|artificial intelligence|diabetes|c[aâ]ncer|cancer)[.!]?$/iu;
+const topicOf=text=>text.match(/(?:\bsobre\b|\bacerca de\b|\babout\b|\bregarding\b|\btema\s*(?::|[ée]\b))\s*([^.!?;\n]{4,140})(?:[.!?;\n]|$)/iu)?.[1];
 const genericTopic=/^(?:monografia|trabalho|monography|monograph|documento|untitled|(?:nova?|new)\s+(?:monografia|trabalho|document)|sem t[ií]tulo|trabalho acad[eê]mico)$/iu;
 const topicField=value=>{const t=clean(value,140);return t.length>=4&&!genericTopic.test(t)?t:'';};
 export function selectGeneration(body,input,user){
  const mode=user?.admin===true;
  const last=input?.turns?.at(-1)?.text||'';
  const prev=input?.turns?.at(-2);
- const themePrompt=t=>t?.role==='assistant'&&Object.values(draftQuestion).includes(t.text);
+ const themePrompt=t=>t?.role==='assistant'&&[...Object.values(draftQuestion),...Object.values(focusQuestion)].includes(t.text);
  const before=input?.turns?.slice(-4,-1)||[];
  const retrying=themePrompt(before[0])&&before[1]?.role==='student'&&before[1].text===last&&before[2]?.role==='assistant'&&/tente|aguarde|try again|intenta/i.test(before[2].text);
  const awaitingTopic=themePrompt(prev)||retrying;
@@ -49,11 +57,18 @@ export function selectGeneration(body,input,user){
  const wants=/\b(?:(?:quero|preciso|gere|gerar|fa[cç]a|faz|fazer|mont[eoa]|crie|criar|elabore|elaborar|escreva|redija|desenvolva|desenvolver|produza|produzir|termine|finalize|conclua|redacta|desarrolla|write|generate|create|draft)\b.{0,65}\b(?:monografia|trabalho|relat[oó]rio|artigo|report|monograph|tesina|informe)\b|(?:monografia|monograph|trabalho)\s+(?:completa|completo|complete|inteir[oa])\b)/iu.test(last);
  const informational=/^\s*(?:como|how|what|o que|qual|quais|qu[eé]|no|n[aã]o|not|don.t)\b/iu.test(last);
  if(!mode||((!wants||informational)&&!explicit&&!question&&!awaitingTopic))return {complete:false,needsTheme:false,topic:'',question:''};
- const named=last.match(/(?:\bsobre\b|\bacerca de\b|\babout\b|\bregarding\b|\btema\s*(?::|[ée]\b))\s*([^.!?;\n]{4,140})(?:[.!?;\n]|$)/iu)?.[1];
+ const named=topicOf(last);
+ const isFocus=t=>t?.role==='assistant'&&Object.values(focusQuestion).includes(t.text);
+ const priorFocus=isFocus(prev)?input?.turns?.at(-3):retrying&&isFocus(before[0])?input?.turns?.at(-5):null;
+ const earlier=priorFocus?.role==='student'?topicField(topicOf(priorFocus.text)||priorFocus.text):'';
+ const projectTopic=topicField(input?.project?.title);
+ const focusBase=broadTopic.test(earlier)?earlier:broadTopic.test(projectTopic)?projectTopic:'';
  const replyTopic=awaitingTopic&&!wants&&!informational&&!/^[\s]*(?:sim|ok|certo|obrigad[oa]|isso|pode fazer|continue)[.!\s]*$/iu.test(last)
    ? topicField(last) : '';
- const topic=explicit||topicField(named)||replyTopic||topicField(input?.project?.title);
- if(!topic&&!question)return {complete:false,needsTheme:true,topic:'',question:''};
+ const supplied=explicit||topicField(named)||replyTopic;
+ const topic=focusBase&&supplied&&supplied.toLowerCase()!==focusBase.toLowerCase()&&!supplied.toLowerCase().includes(focusBase.toLowerCase())?topicField(focusBase+' — '+supplied):supplied||projectTopic;
+ if(!question&&broadTopic.test(topic)&&(!priorFocus||supplied&&broadTopic.test(supplied)))return {complete:false,needsTheme:true,needsFocus:true,topic:'',question:''};
+ if((!topic||priorFocus&&broadTopic.test(topic)&&!supplied)&&!question)return {complete:false,needsTheme:true,topic:'',question:''};
  return {complete:true,needsTheme:false,topic,question};
 }
 function generationDraft(draft,complete,sanitize){
@@ -101,7 +116,7 @@ export function makeUi(env=process.env,fetcher=fetch){
   const reference=prepareAttachments(attachments);
   if(reference.error)return res.status(reference.status).json({error:reference.error});
   const generation=selectGeneration(chatBody,input,user), complete=generation.complete;
-  if(generation.needsTheme)return res.status(200).json({text:JSON.stringify({answer:Object.hasOwn(draftQuestion,body.language)?draftQuestion[body.language]:draftQuestion.en,draft:null}),sources:[]});
+  if(generation.needsTheme)return res.status(200).json({text:JSON.stringify({answer:(generation.needsFocus?focusQuestion:draftQuestion)[Object.hasOwn(draftQuestion,body.language)?body.language:'en'],draft:null}),sources:[]});
   const db=makeDb(c,fetcher),requestId=randomUUID();
   let lease=false;
   try{

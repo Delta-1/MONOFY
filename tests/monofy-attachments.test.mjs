@@ -172,3 +172,28 @@ test('text shares the existing verified-owner allowance and distinguishes the th
   assert(records.some(x=>x.href.endsWith('/monofy_app_admit_ai')));
  }finally{admission='accepted';geminiStatus=200;}
 });
+
+test('a vague topic gets one focus question; the reply starts complete writing',async()=>{
+ records.length=0;
+ const first=await call({language:'pt-BR',turns:turn('Faça uma monografia sobre cardiologia')});
+ assert.equal(first.code,200);
+ const q=JSON.parse(first.value.text).answer;
+ assert.match(q,/recorte/);
+ assert.equal(records.length,0);
+ const turns=[...turn('Faça uma monografia sobre cardiologia'),{role:'assistant',text:q},...turn('Arritmias em idosos')];
+ const done=await call({language:'pt-BR',turns});
+ assert.equal(done.value.mode,'complete');
+ assert.equal(JSON.parse(done.value.text).draft.sections.length,4);
+ const request=records.find(x=>x.href.includes('generativelanguage')).body;
+ assert.equal(JSON.parse(request.contents[0].parts[0].text).generation.topic,'cardiologia — Arritmias em idosos');
+});
+test('a specific project title starts writing; a student can still ask for help on the open project',async()=>{
+ const project={title:'Prevenção de quedas em idosos',rascunho:'Trecho explícito para revisar.'};
+ const admin=await call({language:'pt-BR',project,turns:turn('Faça a monografia')});
+ assert.equal(admin.value.mode,'complete');
+ records.length=0;
+ const student=await call({language:'pt-BR',project,turns:turn('Revise minha introdução')},'student@example.org');
+ assert.equal(student.value.mode,'guide');
+ const request=records.find(x=>x.href.includes('generativelanguage')).body;
+ assert.equal(JSON.parse(request.contents[0].parts[0].text).project.draft,project.rascunho);
+});
