@@ -109,8 +109,16 @@ export function makeUi(env=process.env,fetcher=fetch){
    if(!settings?.enabled||!goodModel(settings.model))return res.status(503).json({error:'disabled'});
    const key=decryptKey(c,settings.key_ciphertext);
    if(!validApiKey(key))return res.status(503).json({error:'setup'});
-   const admit=await db('rpc/monofy_app_admit_ai',{method:'POST',body:{p_subject:user.subject,p_request:requestId}});
-   if(admit!=='accepted'){res.setHeader('Retry-After',admit==='busy'?'8':'45');return res.status(admit==='invalid'?503:429).json({error:admit==='busy'?'busy':'quota'});}
+   // Text and voice share one ledger. Use the same existing owner allowance
+   // in both channels, only for the verified server-side owner.
+   const owner=user.admin===true&&user.email===c.owner;
+   const admit=await db(owner?'rpc/monofy_app_admit_ai_voice':'rpc/monofy_app_admit_ai',{method:'POST',body:{p_subject:user.subject,p_request:requestId,...(owner?{p_owner_email:c.owner}:{})}});
+   if(admit!=='accepted'){
+    if(admit!=='busy'&&admit!=='quota'){console.warn('monofy.text admission_unavailable');return res.status(503).json({error:'unavailable'});}
+    console.info(admit==='busy'?'monofy.text admission_busy':'monofy.text admission_quota');
+    res.setHeader('Retry-After',admit==='busy'?'8':'45');
+    return res.status(429).json({error:admit});
+   }
    lease=true;
    if(user.admin)await db('monofy_app_ai_leases',{method:'PATCH',query:{request_id:'eq.'+requestId},body:{expires_at:new Date(Date.now()+120000).toISOString()},prefer:'return=minimal'});
    // External indexes receive only an explicitly scoped topic, never attachments,
@@ -128,7 +136,7 @@ export function makeUi(env=process.env,fetcher=fetch){
     body:JSON.stringify({systemInstruction:{parts:[{text:instr}]},contents:[{role:'user',parts:[{text:JSON.stringify({...userData,sourceRecords:found,...(complete?{generation:{topic:generation.topic,researchQuestion:generation.question}}:{})})},...attachmentParts(reference.files)]}],
      generationConfig:{responseMimeType:'application/json',temperature:0.35,maxOutputTokens:user.admin?12000:1800}})
    });
-   if(!reply.ok){if(reply.status===429){res.setHeader('Retry-After','45');return res.status(429).json({error:'provider_quota'});}return res.status(502).json({error:'provider'});}
+   if(!reply.ok){if(reply.status===429){console.info('monofy.text gemini_quota');res.setHeader('Retry-After','45');return res.status(429).json({error:'provider_quota'});}return res.status(502).json({error:'provider'});}
    const data=await reply.json();const text=(data?.candidates?.[0]?.content?.parts||[]).filter(x=>!x.thought&&typeof x.text==='string').map(x=>x.text).join('\n').trim().slice(0,user.admin?100000:14000);
    if(complete&&data?.candidates?.[0]?.finishReason==='MAX_TOKENS')return res.status(502).json({error:'draft_incomplete'});
    if(!text)return res.status(502).json({error:'empty'});

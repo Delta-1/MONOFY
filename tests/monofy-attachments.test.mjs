@@ -37,12 +37,14 @@ const config=readConfig(env);
 const encrypted=encryptKey(config,'nonsecret_test_key_0123456789');
 const textWords=Array(600).fill('palavra').join(' ');
 const records=[];
+let admission='accepted',geminiStatus=200;
 const api=makeUi(env,async (url,options)=>{
  const href=String(url), parsed=new URL(href);
  records.push({href,body:options.body?JSON.parse(options.body):null,method:options.method});
  if(parsed.hostname==='api.crossref.org')return Response.json({message:{items:[{DOI:'10.1000/test-model',title:['Lipid metabolism in liver'],type:'journal-article',abstract:'Hepatic lipid metabolism regulates fatty acids.',author:[{given:'Test',family:'Reviewer'}],'published':{'date-parts':[[2020]]}}]}});
  if(parsed.hostname==='www.ebi.ac.uk')return Response.json({resultList:{result:[]}});
  if(parsed.hostname==='generativelanguage.googleapis.com'){
+  if(geminiStatus!==200)return Response.json({error:'fixture'},{status:geminiStatus});
   const cited=JSON.parse(options.body).contents[0].parts[0];
   const request=JSON.parse(cited.text);
   const verified=request.sourceRecords[0]?.id;
@@ -50,7 +52,7 @@ const api=makeUi(env,async (url,options)=>{
   return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Material de apoio',draft:{title:'Um trabalho',sections:[{heading:'Introdução',text:'Teste [S123] '+(verified?'['+verified+'] ':'')+textWords},...extra,{heading:'Referências bibliográficas',text:'Referência inventada'}]}})}]}}]});
  }
  if(parsed.pathname.endsWith('/monofy_app_ai'))return Response.json([{enabled:true,model:'gemini-2.5-flash',key_ciphertext:encrypted}]);
- if(parsed.pathname.endsWith('/monofy_app_admit_ai'))return Response.json('accepted');
+ if(/\/monofy_app_admit_ai(?:_voice)?$/.test(parsed.pathname))return Response.json(admission);
  if(parsed.pathname.endsWith('/monofy_app_ai_leases'))return new Response(null,{status:204});
  throw Error('Unexpected outbound dependency');
 });
@@ -151,4 +153,22 @@ test('ADM retoma tema após erro e aceita pergunta-chave como resposta',()=>{
  const question='Qual é o papel da beta-oxidação no metabolismo dos lipídios?';
  const r=selectGeneration({}, {turns:[prompt,{role:'student',text:question}]},admin);
  assert.equal(r.complete,true);assert.equal(r.question,question);
+});
+
+test('text shares the existing verified-owner allowance and distinguishes the three limits',async()=>{
+ const body={language:'pt-BR',turns:turn('Olá'),researchEnabled:false};
+ try{
+  for(const type of ['busy','quota']){
+   records.length=0;admission=type;
+   const r=await call(body);
+   assert.equal(r.code,429);assert.equal(r.value.error,type);
+   assert.equal(records.find(x=>x.href.endsWith('/monofy_app_admit_ai_voice')).body.p_owner_email,env.MONOFY_OWNER_EMAIL);
+   assert(!records.some(x=>x.href.includes('generativelanguage')));
+  }
+  records.length=0;admission='accepted';geminiStatus=429;
+  const r=await call(body,'student@example.org');
+  assert.equal(r.code,429);assert.equal(r.value.error,'provider_quota');
+  assert(!records.some(x=>x.href.endsWith('/monofy_app_admit_ai_voice')));
+  assert(records.some(x=>x.href.endsWith('/monofy_app_admit_ai')));
+ }finally{admission='accepted';geminiStatus=200;}
 });
