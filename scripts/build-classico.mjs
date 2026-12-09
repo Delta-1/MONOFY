@@ -56,3 +56,6 @@ await import('./ui-chat-collab-build.mjs');
 await import('./ui-chat-human-build.mjs');
 
 await import('./home-catalog-build.mjs');
+
+await import('./monofy-plans-build.mjs');
+await import('./monofy-attachments-build.mjs');
