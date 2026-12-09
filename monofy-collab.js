@@ -9,6 +9,7 @@
   const t=i=>(labels[window.monofyUiLanguage]||labels['pt-BR'])[i];
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=String(text);return n;};
   const instances=new WeakMap();
+  window.monofyStartCollabPreview=chat=>instances.get(chat)?.start();
   window.monofyAttachCollabPreview=(chat,api)=>{
     if(instances.has(chat)){instances.get(chat).open(api);return;}
     const panel=el('aside','muc-collab');
@@ -28,21 +29,30 @@
     disclosure.append(summary,body);
     panel.append(disclosure);chat.append(panel);chat.classList.add('muc-has-collab');
     const mobile=matchMedia('(max-width: 870px)');
-    let live=api,observer,frame=0,lastDraft,lastIdentity,lastText,lastLang;
+    let live=api,observer,frame=0,lastDraft,lastIdentity,lastText,lastLang,lastTitle;
+    const modes=new Map();
+    let scope=null;
+    const applyMode=(open)=>{disclosure.open=open;chat.classList.toggle('muc-preview-open',open);if(open)render(true);};
+    function choose(open){
+      if(scope!==null){if(modes.size>=24&&!modes.has(scope))modes.delete(modes.keys().next().value);modes.set(scope,open);}
+      applyMode(open);
+    }
+    summary.addEventListener('click',event=>{event.preventDefault();choose(!disclosure.open);});
+    function start(){if(scope!==null&&!modes.has(scope))choose(true);}
     const addParagraphs=(parent,value)=>{for(const line of String(value||'').slice(0,36000).split(/\n+/).filter(x=>x.trim()))parent.append(el('p','',line));};
     function render(force=false){
       frame=0;
       if(!chat.open)return;
       const data=live.read()||{}, proj=data.project, draft=data.draft;
       const identity=proj?.id||data.scope, text=proj?.text||'', lang=window.monofyUiLanguage;
-      if(!force&&draft===lastDraft&&identity===lastIdentity&&text===lastText&&lang===lastLang)return;
-      lastDraft=draft;lastIdentity=identity;lastText=text;lastLang=lang;
+      if(!force&&draft===lastDraft&&identity===lastIdentity&&text===lastText&&lang===lastLang&&proj?.title===lastTitle)return;
+      lastDraft=draft;lastIdentity=identity;lastText=text;lastLang=lang;lastTitle=proj?.title;
       const oldScroll=paper.scrollTop;
       title.textContent=t(0);
       status.textContent=draft?t(2):proj?t(3):t(1);
       hint.textContent=t(9);
       action.textContent=draft||proj?t(6):t(7);
-      action.onclick=()=>{if(draft||proj)live.editor(action);else{if(mobile.matches)disclosure.open=false;live.invite(t(8));}};
+      action.onclick=()=>{if(draft||proj)live.editor(action);else{if(mobile.matches)choose(false);live.invite(t(8));}};
       paper.replaceChildren();
       if(draft){
         paper.append(el('h2','',draft.title));
@@ -66,19 +76,18 @@
       paper.scrollTop=oldScroll;
     }
     function schedule(){if(!frame)frame=requestAnimationFrame(()=>render());}
-    function applyMode(){disclosure.open=!mobile.matches;}
     function open(next){
       live=next;
+      scope=live.read()?.scope??null;
       observer?.disconnect();
       observer=new MutationObserver(schedule);
       const log=chat.querySelector('.muc-log');if(log)observer.observe(log,{childList:true,subtree:true});
       const draftSurface=document.getElementById('generated-content');
       if(draftSurface)observer.observe(draftSurface,{childList:true,characterData:true,subtree:true});
-      applyMode();paper.scrollTop=0;render(true);
+      applyMode(scope!==null&&modes.get(scope)===true);paper.scrollTop=0;render(true);
     }
-    mobile.addEventListener('change',applyMode);
     chat.addEventListener('close',()=>{if(chat.open)return;observer?.disconnect();if(frame)cancelAnimationFrame(frame);frame=0;paper.replaceChildren();});
-    instances.set(chat,{open});
+    instances.set(chat,{open,start});
     open(api);
   };
 })();
