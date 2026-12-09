@@ -62,6 +62,7 @@ const api=makeUi(env,async (url,options)=>{
   const verified=input.sourceRecords[0]?.id;
   if(input.presentation)return response({title:'Apresentação',slides:[{type:'content',heading:'Ponto principal',body:'Texto do slide'}],script:'Fala inicial.',summary:'Resumo.'});
   if(input.chapter){
+   if(input.generation?.topic==='Roteiro curto')return response({subsections:[{text:'Só um tópico.'}],summary:'Síntese'});
    if(shallowFirst){shallowFirst=false;return response({subsections:[{text:'Só um tópico.'}],summary:'Síntese'});}
    return response({
     figure:input.chapter.kind==='theory'?{kind:'comparison',title:'Contraste de mecanismos',caption:'Compara os mecanismos.',items:[{label:'Mecanismo A',detail:'Diferença específica A.'},{label:'Mecanismo B',detail:'Diferença específica B.'}],sourceIds:[verified,'S99999']}:null,
@@ -73,7 +74,7 @@ const api=makeUi(env,async (url,options)=>{
    opening:[{heading:'Resumo',text:expanded(90)},...(options.body.includes('depois o Abstract')?[{heading:'Abstract',text:expanded(90)}]:[]),{heading:'Introdução',text:expanded(180)}],
    closing:{heading:'Conclusão',text:expanded(180)},
   });
-  if(input.generation?.topic==='Roteiro curto')return response({title:'Roteiro curto',chapters:[]});
+  if(['Roteiro curto','pratos quebrados'].includes(input.generation?.topic))return response({title:input.generation.topic,chapters:[]});
   if(input.generation)return response({
    title:'Metabolismo dos lipídios',brief:'Siga a APA.',
    chapters:completeChapters,
@@ -319,4 +320,18 @@ test('paid monograph checks balance server side while verified ADM remains exemp
   assert.equal(admin.code,200);assert.equal(admin.value.mode,'complete');
   assert(!records.some(x=>x.href.includes('credit_job')));
  }finally{delete env.MONOFY_PAID_ENABLED;}
+});
+
+test('recovers from two malformed plans for the reported topic and still delivers a full document',async()=>{
+ records.length=0;
+ const r=await call({language:'pt-BR',turns:turn('preciso de um trabalho academico, uma monografia sobre pratos quebrados'),progress:true});
+ const result=r.events.at(-1);
+ assert.equal(result.status,200);
+ assert.equal(result.payload.mode,'complete');
+ const doc=JSON.parse(result.payload.text);
+ assert.equal(doc.draft.title,'pratos quebrados');
+ assert.ok(doc.draft.sections.some(x=>x.heading==='Fundamentação teórica'&&x.subsections.length===4));
+ assert.ok(doc.draft.sections.some(x=>x.heading==='Evidências e aplicações'&&x.subsections.every(p=>p.text.split(/\s+/).length>550)));
+ assert.ok(doc.draft.sections.some(x=>x.heading==='Conclusão'));
+ assert.ok(r.events.some(e=>e.stage==='outlineRepair'));
 });

@@ -1,6 +1,7 @@
 import {readConfig,session,sameOrigin,prepare,asJson,goodModel,validApiKey,decryptKey,makeDb,readProvider} from '../server/monofy-control.mjs';
 import {planResearch,relevantWorks,stripChatCitations} from '../server/monofy-academic-relevance.mjs';
 import {paymentConfig,rpc,uuid} from '../server/monofy-payments.mjs';
+import {normalizeOutline,fallbackOutline} from '../server/monofy-outline.mjs';
 import {runNerd} from '../server/monofy-nerd.mjs';
 import {prepareAttachments,attachmentParts,MAX_BODY_BYTES} from '../server/monofy-attachments.mjs';
 const languages={'pt-BR':'português brasileiro',es:'español',en:'English',ja:'日本語'};
@@ -138,22 +139,24 @@ async function developMonograph({generate,payload,generation,language,hasAttachm
  const request=(task,data,tokens,withAttachments=false)=>generate(rules+'\n'+task,data,{tokens,withAttachments,signal:controller.signal});
  try{
   progress('outline');
-  const plan=await request(
-   'Elabore o plano de uma monografia de graduação. Retorne {title, brief, chapters:[{heading, scope, kind, topics:[{heading,scope}]}]}. Use os tipos objectives, method, theory e discussion. Inclua ao menos um capítulo de cada tipo. Divida a fundamentação em 2 a 4 capítulos complementares, com pelo menos 8 subtópicos teóricos no conjunto e 2 a 5 por capítulo. Nos demais capítulos, planeje de 1 a 4 subtópicos conforme o assunto. No máximo 9 capítulos. Dê a cada subtópico um recorte próprio com conceitos, mecanismos, questões ou evidências a desenvolver. Distribua a discussão, implicações e limitações. Reserve resumo, abstract, introdução e conclusão para a síntese. Adapte os títulos à norma da instituição e preserve a estrutura do material enviado sempre que possível, usando subdivisões dentro dela. Registre no brief a pergunta, os objetivos, os fatos dos anexos e sua origem, a metodologia sustentada pelo material e quais evidências são insuficientes.',
-   {...payload,generation},8000,hasAttachments);
-  const title=clean(plan?.title,120);
-  const chapters=Array.isArray(plan?.chapters)?plan.chapters.map(c=>({
-   heading:clean(c?.heading,120),scope:clean(c?.scope,2000),kind:c?.kind,
-   topics:Array.isArray(c?.topics)?c.topics.map(t=>({heading:clean(t?.heading,120),scope:clean(t?.scope,1400)})):[],
-  })):[];
-  const kinds=['objectives','method','theory','discussion'];
-  const theory=chapters.filter(c=>c.kind==='theory');
-  if(!title||chapters.length>9||kinds.some(kind=>!chapters.some(c=>c.kind===kind))||
-     theory.length<2||theory.reduce((total,c)=>total+c.topics.length,0)<8||
-     chapters.some(c=>!c.heading||!c.scope||!kinds.includes(c.kind)||!c.topics.length||c.topics.length>5||
-       c.topics.some(t=>!t.heading||!t.scope)||new Set(c.topics.map(t=>t.heading.toLowerCase())).size!==c.topics.length)||
-     new Set(chapters.map(c=>c.heading.toLowerCase())).size!==chapters.length)throw new Error('outline');
-
+  const task='Elabore o plano de uma monografia de graduação. Retorne {title, brief, chapters:[{heading, scope, kind, topics:[{heading,scope}]}]}. Use os tipos objectives, method, theory e discussion. Inclua ao menos um capítulo de cada tipo. Divida a fundamentação em 2 a 4 capítulos complementares, com pelo menos 8 subtópicos teóricos no conjunto e 2 a 5 por capítulo. Nos demais capítulos, planeje de 1 a 4 subtópicos conforme o assunto. No máximo 9 capítulos. Dê a cada subtópico um recorte próprio com conceitos, mecanismos, questões ou evidências a desenvolver. Distribua a discussão, implicações e limitações. Reserve resumo, abstract, introdução e conclusão para a síntese. Adapte os títulos à norma da instituição e preserve a estrutura do material enviado sempre que possível, usando subdivisões dentro dela. Registre no brief a pergunta, os objetivos, os fatos dos anexos e sua origem, a metodologia sustentada pelo material e quais evidências são insuficientes.';
+  const planData={...payload,generation};
+  async function planRound(instruction){
+   try{return normalizeOutline(await request(instruction,planData,8000,hasAttachments));}
+   catch(error){
+    // A malformed/truncated model reply is repairable; quotas/timeouts are not.
+    if(error instanceof SyntaxError||error.message==='incomplete')return null;
+    throw error;
+   }
+  }
+  let plan=await planRound(task);
+  if(!plan){
+   progress('outlineRepair');
+   plan=await planRound(task+' Para corrigir o formato, use exatamente cinco capítulos distintos: objectives (2 subtópicos), method (2), theory (4), theory (4), discussion (2). Gere todos os campos. Não traduza os valores de kind. Não retorne um rascunho aqui.');
+  }
+  if(!plan)plan=fallbackOutline(generation,language);
+  if(!plan)throw new Error('outline');
+  const {title,chapters}=plan;
   const context={generation,title,brief:clean(plan.brief,15000),project:payload.project,notes:payload.notes,
    turns:payload.turns,previousDraft:payload.previousDraft,sourceRecords:payload.sourceRecords};
   const outline=chapters.map(c=>({heading:c.heading,topics:c.topics.map(t=>t.heading)}));
@@ -326,7 +329,7 @@ export function makeUi(env=process.env,fetcher=fetch){
       : await generate(instr,payload,{tokens:user.admin?12000:1800,withAttachments:true});
    }catch(error){
     if(error.status===429){console.info('monofy.text gemini_quota');if(!streaming)res.setHeader('Retry-After','45');return finish(429,{error:'provider_quota'});}
-    if(!connection.signal.aborted)console.warn('monofy.text generation_failed',activeStage,error.status||error.name||'Error');
+    if(!connection.signal.aborted)console.warn('monofy.text generation_failed',activeStage,error.status||(['outline','chapter_depth','synthesis','incomplete'].includes(error.message)?error.message:error.name)||'Error');
     return finish(502,{error:nerd?'nerd_failed':complete?'draft_incomplete':error.status?'provider':'incomplete'});
    }
    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return finish(502,{error:'incomplete'});
