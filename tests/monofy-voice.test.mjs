@@ -16,13 +16,16 @@ const body={turns:[{role:'student',text:'Explique o tema.'}],project:{title:'Exe
 const sentinel='Não configurado';
 const mp3=Uint8Array.of(73,68,51,0,0,0,0,0,0,0);
 const voice='2X9Z76WMMBAwEqPIZQjd';
-function mock({ttsOk=true,limit=false}={}){
+function mock({ttsOk=true,limit=false,quiet=false}={}){
  const calls=[];
  const fetcher=async(url,opts)=>{
   const href=String(url);calls.push({url:href,method:opts.method,body:opts.body&&JSON.parse(opts.body)});
   if(href.includes('/monofy_app_ai?'))return Response.json([{enabled:true,model:'gemini-model',key_ciphertext:encryptKey(cfg,fakeGemini)}]);
   if(href.includes('/rpc/monofy_app_admit_ai'))return Response.json(limit?'quota':'accepted');
   if(href.includes('/monofy_app_ai_leases?'))return new Response(null,{status:204});
+  if(href.includes('generativelanguage.googleapis.com')&&opts.body.includes('nova fala da pessoa')){
+   return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(quiet?{transcript:'',answer:'Não deve falar'}:{transcript:'Este objetivo está específico?',answer:'Tá no caminho. Diga qual fenômeno você quer medir ou explicar.'})}]}}]});
+  }
   if(href.includes('generativelanguage.googleapis.com')&&opts.body.includes('inlineData'))return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({transcript:'  Olá,   Uí.  '})}]}}]});
   if(href.includes('generativelanguage.googleapis.com'))return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'O objetivo explica o que queremos estudar.',searchKeywords:'glucose metabolism insulin resistance'})}]}}]});
   if(href.includes('api.crossref.org'))return Response.json({message:{items:[{DOI:'10.1000/ejemplo',title:['Ref da pesquisa'],issued:{'date-parts':[[2020]]}}]}});
@@ -44,7 +47,7 @@ test('require account and same origin before tools',async()=>{
 });
 test('status disclosure and no synthesis without key',async()=>{
  const get=await call(env,{method:'GET'});
- assert.deepEqual(get.body,{audioConfigured:false,transcriptionConfigured:true});assert.equal(get.calls.length,0);
+ assert.deepEqual(get.body,{audioConfigured:false,transcriptionConfigured:true,audioTurnConfigured:true});assert.equal(get.calls.length,0);
  const off=await call(env,{});
  assert.equal(off.body.audioStatus,'not_configured');assert.equal(off.body.audio,null);
  assert.equal(off.calls.some(x=>x.url.includes('elevenlabs.io')),false);
@@ -127,4 +130,39 @@ test('owner override is server derived; client ownership claim is ignored',async
  const studentArg=student.calls.find(x=>x.url.includes('monofy_app_admit_ai_voice'));
  assert.equal(studentArg.body.p_owner_email,null);
  assert.equal(studentArg.body.p_subject,'b'.repeat(64));
+});
+
+function wavFixture(){
+ const b=Buffer.alloc(44+3200);
+ b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);
+ b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(16000,24);b.writeUInt32LE(32000,28);
+ b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(b.length-44,40);
+ for(let i=44;i<b.length;i+=2)b.writeInt16LE(Math.round(Math.sin(i/18)*2000),i);
+ return b.toString('base64');
+}
+test('one Gemini call uses spoken bytes, history and returns transcript before Nandinha without a second generation',async()=>{
+ const sample=wavFixture();
+ const r=await call(ttsEnv,{body:{action:'audio-turn',audioBase64:sample,mimeType:'audio/wav',turns:[],language:'pt-BR',audio:true}});
+ assert.equal(r.status,200);
+ assert.equal(r.body.transcript,'Este objetivo está específico?');
+ assert.equal(r.body.audioStatus,'ready');
+ const requests=r.calls.filter(x=>x.url.includes('generativelanguage.googleapis.com'));
+ assert.equal(requests.length,1);
+ assert.deepEqual(requests[0].body.contents[0].parts[1],{inlineData:{mimeType:'audio/wav',data:sample}});
+ assert.equal(r.calls.filter(x=>x.url.includes('/rpc/monofy_app_admit_ai_voice')).length,1);
+ assert.equal(r.calls.filter(x=>x.url.includes('elevenlabs.io')).length,1);
+ const speech=r.calls.find(x=>x.url.includes('elevenlabs.io'));
+ assert.equal(speech.body.inputs[0].voice_id,voice);
+ assert(!JSON.stringify(speech.body).includes(sample));
+});
+test('bad WAV stops before provider, sound without words never triggers a phantom reply or TTS',async()=>{
+ const sample=wavFixture();
+ const invalid=Buffer.from(sample,'base64');invalid.writeUInt32LE(48000,24);
+ const body={action:'audio-turn',audioBase64:sample,mimeType:'audio/wav',turns:[],language:'pt-BR',audio:true};
+ const bad=await call(ttsEnv,{body:{...body,audioBase64:invalid.toString('base64')}});
+ assert.equal(bad.status,400);assert.equal(bad.calls.length,0);
+ const quiet=await call(ttsEnv,{body},mock({quiet:true}));
+ assert.equal(quiet.status,200);assert.equal(quiet.body.noSpeech,true);assert.equal(quiet.body.answer,null);
+ assert(!quiet.calls.some(x=>x.url.includes('elevenlabs.io')));
+ assert.equal(quiet.calls.filter(x=>x.method==='DELETE').length,1);
 });
