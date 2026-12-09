@@ -232,3 +232,14 @@ test('streaming format rejection preserves Nandinha, but quota never triggers a 
   if(status===422)assert.match(urls[1],/text-to-dialogue\?/);
  }
 });
+
+test('spoken interruption sends the original exchange and the added audio in one turn',async()=>{
+ const sample=wavFixture(), turns=[{role:'student',text:'Explique em português'},{role:'assistant',text:'Claro, vou começar.'}];
+ const r=await call(ttsEnv,{body:{action:'audio-turn',audioBase64:sample,mimeType:'audio/wav',interrupted:true,turns,language:'pt-BR',audio:true}});
+ assert.equal(r.status,200);
+ const requests=r.calls.filter(x=>x.url.includes('generativelanguage.googleapis.com'));
+ assert.equal(requests.length,1);
+ assert.match(requests[0].body.systemInstruction.parts[0].text,/interrompeu a reprodução/);
+ assert.equal(JSON.parse(requests[0].body.contents[0].parts[0].text).turns.length,2);
+ assert.equal(requests[0].body.contents[0].parts[1].inlineData.data,sample);
+});

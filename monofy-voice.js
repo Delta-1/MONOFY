@@ -137,6 +137,14 @@
     if(prior.at(-1)?.role==='student'){prior.pop();log.lastElementChild?.remove();}
     if(isActive()){setState('idle','Interrompido. Sua vez de falar ou escrever.');refresh();nextTurn(100);}
   }
+  function cutPlaybackForSpeech(){
+    // Keep the active capture and existing turns, including the answer being interrupted.
+    stamp++;pending?.abort();pending=null;busy=false;
+    stopAudio();setState('listening','Interrompeu a Uí · ouvindo o complemento…');refresh();
+  }
+  function watchForInterruption(){
+    if(handsFree&&player)startRecognition(true);
+  }
   function nextTurn(delay=220){
     clearTimeout(rearm);
     if(!handsFree||!isActive()||document.hidden||busy||player||recording||waitingMic)return;
@@ -169,7 +177,7 @@
     player=nativeFallback=speech;let ended=false;
     const clean=()=>{ended=true;clearTimeout(watch);};
     const watch=setTimeout(()=>{if(player===speech&&!ended){clean();stopAudio(false);setState('idle','Toque em Reproduzir resposta para ouvir a voz do dispositivo.');refresh();nextTurn();}},1600);
-    speech.onstart=()=>{clean();if(player===speech){setState('speaking','Falando · voz do dispositivo');refresh();}};
+    speech.onstart=()=>{clean();if(player===speech){setState('speaking','Falando · voz do dispositivo');refresh();watchForInterruption();}};
     speech.onend=()=>{clean();finishAudio(speech);};speech.onerror=()=>{clean();if(player===speech){stopAudio(false);setState('idle','A voz do dispositivo não foi reproduzida. A resposta está na transcrição.');refresh();nextTurn();}};
     try{window.speechSynthesis.speak(speech);}catch{speech.onerror();}
   }
@@ -184,11 +192,11 @@
         if(job!==stamp||source!==clip||!enabled||!isActive())return;
         const p=audioContext.createBufferSource();p.buffer=buffer;player=p;
         if(!audioGraph){audioGraph=audioContext.createAnalyser();audioGraph.fftSize=256;audioGraph.connect(audioContext.destination);}
-        p.connect(audioGraph);p.onended=()=>finishAudio(p);p.start();setState('speaking','Uí está falando');refresh();motion();return;
+        p.connect(audioGraph);p.onended=()=>finishAudio(p);p.start();setState('speaking','Uí está falando');refresh();motion();watchForInterruption();return;
       }catch{if(job!==stamp||source!==clip||!enabled||!isActive())return;stopAudio(false);}
     }
     const p=playback;player=p;mediaUrl=URL.createObjectURL(new Blob([clip],{type:'audio/mpeg'}));p.src=mediaUrl;
-    const gotPlayback=()=>{if(player!==p)return;setState('speaking','A Uí está falando');refresh();};
+    const gotPlayback=()=>{if(player!==p)return;setState('speaking','A Uí está falando');refresh();watchForInterruption();};
     p.onplaying=gotPlayback;
     p.onended=()=>finishAudio(p);
     p.onerror=()=>{if(player!==p)return;stopAudio();setState('idle','O áudio não pôde ser reproduzido. A resposta está na transcrição.');refresh();nextTurn();};
@@ -228,7 +236,7 @@
     try{
       ms.addEventListener('sourceopen',connected,{once:true});
       url=URL.createObjectURL(ms);p.src=url;player=p;
-      p.onplaying=()=>{if(valid()){setState('speaking','A Uí está falando');refresh();}};
+      p.onplaying=()=>{if(valid()){setState('speaking','A Uí está falando');refresh();watchForInterruption();}};
       p.onended=()=>{if(player===p)finishAudio(p);};
       p.onerror=fail;
       void p.play().catch(fail);
@@ -363,10 +371,10 @@
     if(busy||player)interrupt();
     startRecognition();
   }
-  function startRecognition(){
-    if(!handsFree||!isActive()||document.hidden||busy||player||recording||waitingMic)return;
+  function startRecognition(duringPlayback=false){
+    if(!handsFree||!isActive()||document.hidden||recording||waitingMic||(duringPlayback?!player:busy||player))return;
     if(input.value.trim()&&document.activeElement===input){pauseMic('Microfone pausado enquanto você digita.');return;}
-    if(canRecord())void startRecorder();else pauseMic('A gravação para a IA está indisponível. Você pode escrever.');
+    if(canRecord())void startRecorder(duringPlayback);else pauseMic('A gravação para a IA está indisponível. Você pode escrever.');
   }
   function prepareWav(chunks,sampleCount,sampleRate){
     const samples=new Float32Array(sampleCount);
@@ -391,14 +399,14 @@
     for(let i=0;i<bytes.length;i+=8192)encoded+=String.fromCharCode(...bytes.subarray(i,i+8192));
     return btoa(encoded);
   }
-  async function startRecorder(){
+  async function startRecorder(duringPlayback=false){
     waitingMic=true;refresh();
     const token=++captureToken;
     const permissionTimeout=setTimeout(()=>{if(token===captureToken&&waitingMic)pauseMic('O microfone não respondeu. Confira se o navegador pediu permissão.');},15000);
     const allowed=()=>token===captureToken&&handsFree&&isActive()&&!document.hidden;
-    if(dialog.dataset.phase!=='connecting')setState('idle','Aguardando o microfone…');
+    if(!duringPlayback&&dialog.dataset.phase!=='connecting')setState('idle','Aguardando o microfone…');
     let stream,sourceNode,meter,pcm,mute,frame=0,active=false,chunks=[],sampleCount=0,finished=false;
-    let voiceStart=0,lastVoice=0,started=0,threshold=.021;
+    let voiceStart=0,lastVoice=0,started=0,threshold=.021,interrupted=false;
     const cleanup=()=>{
       clearTimeout(permissionTimeout);if(frame)cancelAnimationFrame(frame);frame=0;
       if(pcm){pcm.port.onmessage=null;try{pcm.port.close();}catch{}}
@@ -420,6 +428,10 @@
       if(!allowed()){cleanup();return;}
       stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
       if(!allowed()){cleanup();return;}
+      // Never try to detect a voice over speaker playback without echo cancellation.
+      if(duringPlayback&&stream.getAudioTracks()[0]?.getSettings?.().echoCancellation!==true){
+        cleanup();waitingMic=false;refresh();nextTurn();return;
+      }
       if(context.sampleRate<8000||context.sampleRate>192000)throw Error('sample rate');
       meter=context.createAnalyser();meter.fftSize=512;sourceNode=context.createMediaStreamSource(stream);
       pcm=new AudioWorkletNode(context,'monofy-pcm-recorder',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1});
@@ -430,13 +442,14 @@
         if(!allowed()||finished||!(e.data instanceof Float32Array)||sampleCount>=cap)return;
         const samples=e.data.length>cap-sampleCount?e.data.subarray(0,cap-sampleCount):e.data;
         chunks.push(samples);sampleCount+=samples.length;
+        if(!active)while(chunks.length>1&&sampleCount-chunks[0].length>context.sampleRate*.42)sampleCount-=chunks.shift().length;
       };
       const stop=()=>{
         if(finished)return;finished=true;recording=null;cleanup();
         if(!allowed())return;
         if(active&&sampleCount){
           const audioBase64=prepareWav(chunks,sampleCount,context.sampleRate);
-          if(audioBase64){void ask({audioBase64,mimeType:'audio/wav'});return;}
+          if(audioBase64){void ask({audioBase64,mimeType:'audio/wav',...(interrupted?{interrupted:true}:{})});return;}
         }
         if(++emptyTurns>=3){pauseMic('Microfone pausado por silêncio. Toque em Iniciar microfone para retomar.');return;}
         setState('idle','Não captei sua fala. Pode continuar.');refresh();nextTurn(260);
@@ -444,15 +457,26 @@
       recording={cancel:()=>{finished=true;cleanup();chunks=[];}};
       pcm.onprocessorerror=()=>{if(allowed())pauseMic('A gravação foi interrompida. Você pode reativar o microfone ou escrever.');};
       clearTimeout(permissionTimeout);waitingMic=false;started=performance.now();
-      setState('listening','Em chamada · ouvindo você…');refresh();
+      if(!player)setState('listening','Em chamada · ouvindo você…');refresh();
       const samples=new Uint8Array(meter.fftSize);
       const tick=now=>{
         if(!allowed()||finished)return;
         meter.getByteTimeDomainData(samples);
         const rms=Math.sqrt(samples.reduce((acc,x)=>acc+((x-128)/128)**2,0)/samples.length);
-        if(rms>=threshold){if(!voiceStart)voiceStart=now;lastVoice=now;if(now-voiceStart>=120)active=true;}
-        else if(!active){voiceStart=0;threshold=Math.max(.016,Math.min(.048,threshold*.99+rms*.025));}
-        if((active&&now-lastVoice>=750)||now-started>=15000){stop();return;}
+        if(!active&&busy&&!player){voiceStart=0;started=now;frame=requestAnimationFrame(tick);return;}
+        const overlapping=!!player;
+        const gate=overlapping?Math.max(.052,threshold*2.3):threshold;
+        if(rms>=gate){
+          if(!voiceStart)voiceStart=now;lastVoice=now;
+          if(!active&&now-voiceStart>=(overlapping?210:120)){
+            active=true;started=voiceStart;
+            if(overlapping){interrupted=true;cutPlaybackForSpeech();}
+          }
+        }else if(!active){
+          voiceStart=0;threshold=Math.max(.016,Math.min(.048,threshold*.99+rms*.025));
+        }
+        if(!active&&overlapping)started=now;
+        if((active&&(now-lastVoice>=750||sampleCount>=cap))||(!overlapping&&now-started>=15000)){stop();return;}
         frame=requestAnimationFrame(tick);
       };
       frame=requestAnimationFrame(tick);
