@@ -214,3 +214,21 @@ test('a voice draft is real, scoped to the speech, and full mode requires explic
  assert.equal((await spoken('Escreva a introdução; eu não quero um trabalho completo.')).draft.mode,'guide');
  assert.equal((await spoken('O que é uma monografia completa?')).draft,undefined);
 });
+
+test('streaming format rejection preserves Nandinha, but quota never triggers a retry',async()=>{
+ for(const status of [422,429]){
+  const configured=mock(), urls=[], output=[];
+  const fetcher=async(url,options)=>{
+   const href=String(url);
+   if(!href.includes('elevenlabs.io'))return configured.fetcher(url,options);
+   urls.push(href);
+   if(href.includes('/stream?'))return new Response('rejected',{status});
+   return new Response(mp3,{headers:{'content-type':'audio/mpeg'}});
+  };
+  const r={setHeader(){},status(s){assert.equal(s,200);return this;},write(t){output.push(JSON.parse(t));},end(t){output.push(JSON.parse(t));}};
+  await makeVoice(ttsEnv,fetcher)({method:'POST',headers,body:{...body,stream:true,progressiveAudio:true}},r);
+  assert.equal(urls.length,status===422?2:1);
+  assert.equal(output.at(-1).audioStatus,status===422?'ready':'unavailable');
+  if(status===422)assert.match(urls[1],/text-to-dialogue\?/);
+ }
+});
