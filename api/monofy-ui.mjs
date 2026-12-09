@@ -62,7 +62,7 @@ function generationDraft(draft,complete,sanitize){
   const source=sanitize(clean(s?.text,12000));
   if(!source)continue;
   let used=0;
-  const text=source.replace(/(?:^|\s+)\S+/gu,(chunk,offset,original)=>{
+  const text=source.replace(/(?:^|\s+)\S+/gu,chunk=>{
    if(used>=budget)return '';
    used++;
    return chunk;
@@ -93,7 +93,7 @@ export function makeUi(env=process.env,fetcher=fetch){
   const reference=prepareAttachments(attachments);
   if(reference.error)return res.status(reference.status).json({error:reference.error});
   const generation=selectGeneration(chatBody,input,user), complete=generation.complete;
-  if(generation.needsTheme)return res.status(200).json({text:JSON.stringify({answer:draftQuestion[body.language]||draftQuestion.en,draft:null}),sources:[]});
+  if(generation.needsTheme)return res.status(200).json({text:JSON.stringify({answer:Object.hasOwn(draftQuestion,body.language)?draftQuestion[body.language]:draftQuestion.en,draft:null}),sources:[]});
   const db=makeDb(c,fetcher),requestId=randomUUID();
   let lease=false;
   try{
@@ -107,7 +107,8 @@ export function makeUi(env=process.env,fetcher=fetch){
    if(user.admin)await db('monofy_app_ai_leases',{method:'PATCH',query:{request_id:'eq.'+requestId},body:{expires_at:new Date(Date.now()+120000).toISOString()},prefer:'return=minimal'});
    // External indexes receive only an explicitly scoped topic, never attachments,
    // local document passages, the research question, or arbitrary conversation text.
-   const plan=complete&&generation.topic
+   const researchAllowed=chatBody.researchEnabled!==false&&(chatBody.researchEnabled===true||typeof chatBody.researchQuery==='string'||typeof chatBody.researchTopic==='string');
+   const plan=complete&&generation.topic&&researchAllowed
      ? planResearch({...chatBody,researchTopic:generation.topic}, {...input,turns:[{role:'student',text:'Gere uma monografia completa.'}]},true)
      : planResearch(chatBody,input,complete);
    const found=plan.topic?await research(plan.topic,fetcher):[];
