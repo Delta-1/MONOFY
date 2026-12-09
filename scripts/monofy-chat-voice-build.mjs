@@ -21,9 +21,10 @@ code=edit(code,"    attachments?.sync();completeFields?.sync();\n    q('[data-mu
 "          turns:session.turns.slice(-10).map(t=>({role:t.role==='student'?'student':'assistant',text:cap(t.text,1500)})).filter(t=>t.text)};",
 "      },",
 "      accept:(transcript,answer,draft)=>{",
-"        addFirst({role:'student',text:transcript});",
+"        const student={role:'student',text:transcript};",
+"        addFirst(student);const studentArticle=log.lastElementChild;",
 "        const turn={role:'assistant',text:answer,draft:draft?result(JSON.stringify({answer,draft})).draft:null};",
-"        add(turn);return {turn,article:log.lastElementChild};",
+"        add(turn);return {turn,article:log.lastElementChild,student,studentArticle};",
 "      },",
 "    });",
 "    attachments?.sync();completeFields?.sync();chatVoice?.sync();",
@@ -31,7 +32,7 @@ code=edit(code,"    attachments?.sync();completeFields?.sync();\n    q('[data-mu
 ].join('\n'));
 await writeFile(file,code);
 let page=await readFile(html,'utf8');
-page=edit(edit(page,'</head>','<link rel="stylesheet" href="monofy-chat-voice.css?v=1">\n</head>'),'</body>','<script src="monofy-chat-voice.js?v=1"></script>\n</body>');
-await writeFile(html,page.replace(/ui-chat\.js\?v=([^"]+)/,'ui-chat.js?v=$1-chatvoice1'));
-const sw=edit(await readFile(worker,'utf8'),"  'index.html',","  'index.html',\n  'monofy-chat-voice.js?v=1',\n  'monofy-chat-voice.css?v=1',");
-await writeFile(worker,sw.replace(/ui-chat\.js\?v=([^']+)/,'ui-chat.js?v=$1-chatvoice1').replace(/(const CACHE_NAME = '[^']+)/,'$1-chatvoice1'));
+page=edit(edit(page,'</head>','<link rel="stylesheet" href="monofy-chat-voice.css?v=2">\n</head>'),'</body>','<script src="monofy-chat-voice.js?v=2"></script>\n</body>');
+await writeFile(html,page.replace(/ui-chat\.js\?v=([^"]+)/,'ui-chat.js?v=$1-chatvoice2'));
+const sw=edit(await readFile(worker,'utf8'),"  'index.html',","  'index.html',\n  'monofy-chat-voice.js?v=2',\n  'monofy-chat-voice.css?v=2',");
+await writeFile(worker,sw.replace(/ui-chat\.js\?v=([^']+)/,'ui-chat.js?v=$1-chatvoice2').replace(/(const CACHE_NAME = '[^']+)/,'$1-chatvoice2'));

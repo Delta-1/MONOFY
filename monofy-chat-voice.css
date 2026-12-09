@@ -16,3 +16,18 @@
 #monofy-ui-chat .muc-voice-reply{display:grid;gap:.35rem;margin:.5rem 0 0;color:#ded5fb;font-size:.79rem}
 #monofy-ui-chat .muc-voice-tray[hidden],#monofy-ui-chat .muc-voice-tray [hidden],#monofy-ui-chat .muc-voice-mic[hidden]{display:none!important}
 @media(max-width:460px){#monofy-ui-chat .muc-voice-mic{min-width:36px;min-height:38px}#monofy-ui-chat .muc-voice-tray{gap:.3rem .45rem}#monofy-ui-chat .muc-voice-tray .muc-voice-player{width:100%}}
+/* Keep legacy settings out of the conversation without altering saved preferences. */
+#monofy-ui-chat .muc-tools,#monofy-ui-chat [data-muc-research]{display:none!important}
+#monofy-ui-chat .muc-composer,#monofy-ui-chat .muc-composer:has(.muc-voice-mic:not([hidden])),#monofy-ui-chat .muc-composer:has(.mua-wrap):has(.muc-voice-mic:not([hidden])){display:flex;align-items:end}
+#monofy-ui-chat .muc-composer textarea{flex:1;min-width:0;width:0}
+#monofy-ui-chat .muc-composer [type=submit]{flex:none}
+#monofy-ui-chat .muc-audio-bubble{display:flex;align-items:center;gap:.65rem;min-width:0;width:min(100%,16rem);padding:.32rem .65rem .32rem .3rem;box-sizing:border-box;border-radius:1.5rem;background:#2c2742;color:#e9e1ff}
+#monofy-ui-chat .muc-student .muc-audio-bubble{background:#48337b;color:#f3edff}
+#monofy-ui-chat .muc-audio-bubble button{border:0;border-radius:50%;width:40px;height:40px;flex:0 0 40px;color:inherit;background:#ffffff1a;cursor:pointer;font-size:15px}
+#monofy-ui-chat .muc-audio-track{display:grid;flex:1;min-width:0;gap:.08rem}
+#monofy-ui-chat .muc-audio-seek{width:100%;margin:0;accent-color:#c1a6ff;cursor:pointer;min-height:20px}
+#monofy-ui-chat .muc-audio-time{font-variant-numeric:tabular-nums;font-size:.72rem;opacity:.84}
+#monofy-ui-chat .muc-voice-reply{margin:.35rem 0}
+#monofy-ui-chat .muc-voice-tray .muc-audio-bubble{flex:1 1 11rem}
+#monofy-ui-chat .muc-audio-bubble [hidden]{display:none!important}
+@media(max-width:460px){#monofy-ui-chat .muc-composer{gap:.18rem}#monofy-ui-chat .muc-audio-bubble{width:min(100%,14rem)}}

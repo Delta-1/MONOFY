@@ -142,3 +142,13 @@ test('um roteiro curto não é apresentado como trabalho completo',async()=>{
  assert.equal(r.code,502);
  assert.equal(r.value.error,'draft_incomplete');
 });
+
+test('ADM retoma tema após erro e aceita pergunta-chave como resposta',()=>{
+ const admin={admin:true}, prompt={role:'assistant',text:'Qual é o tema ou a pergunta-chave da sua monografia?'};
+ const topic={role:'student',text:'Metabolismo dos lipídios'};
+ const retry=selectGeneration({}, {turns:[prompt,topic,{role:'assistant',text:'Tente enviar o pedido novamente.'},topic]},admin);
+ assert.equal(retry.topic,topic.text);assert.equal(retry.complete,true);
+ const question='Qual é o papel da beta-oxidação no metabolismo dos lipídios?';
+ const r=selectGeneration({}, {turns:[prompt,{role:'student',text:question}]},admin);
+ assert.equal(r.complete,true);assert.equal(r.question,question);
+});

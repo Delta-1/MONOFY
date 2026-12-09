@@ -508,7 +508,7 @@
       const voiceContext=lastDraft?{...lastDraft,sections:lastDraft.sections.map(section=>{const text=section.text.slice(0,Math.max(0,remaining));remaining-=text.length;return {...section,text};}).filter(section=>section.text)}:null;
       const r=await fetch(endpoint,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({project,turns:prior.slice(-10),audio,stream:true,progressiveAudio:preferChunks,language:language(),previousDraft:voiceContext,suggestSources:suggestions&&!!project?.title,...(capture?{action:'audio-turn',...capture}:{})}),signal:ctl.signal});
       if(job!==stamp||!isActive())return;
-      if(!r.ok){setState('idle',r.status===401?'Entre com Linky para continuar nesta conversa.':r.status===429?'A Uí está ocupada. Aguarde alguns instantes e tente de novo.':r.status===503?'A IA compartilhada não está disponível nesta conta.':'A Uí não respondeu. Você pode tentar novamente.');rollback();pauseMic();return;}
+      if(!r.ok){let code;try{code=(await r.clone().json())?.error;}catch{}if(job!==stamp)return;setState('idle',r.status===401?'Entre com Linky para continuar nesta conversa.':r.status===429?(code==='quota'?'O Monofy atingiu o limite de voz. Você pode continuar pelo chat de texto.':code==='provider_quota'?'O Gemini limitou esta tentativa de voz. Tente mais tarde ou continue por texto.':'A voz está em uso. Aguarde um pouco e tente de novo.'):r.status===503?'A IA compartilhada não está disponível nesta conta.':'A Uí não respondeu. Você pode tentar novamente.');rollback();pauseMic();return;}
       const valid=()=>job===stamp&&isActive();
       const v=await readVoiceResponse(r,valid,res=>{
         if(capture&&res.noSpeech===true)return;

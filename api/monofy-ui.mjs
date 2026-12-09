@@ -40,9 +40,12 @@ export function selectGeneration(body,input,user){
  const mode=user?.admin===true;
  const last=input?.turns?.at(-1)?.text||'';
  const prev=input?.turns?.at(-2);
- const awaitingTopic=prev?.role==='assistant'&&Object.values(draftQuestion).includes(prev.text);
+ const themePrompt=t=>t?.role==='assistant'&&Object.values(draftQuestion).includes(t.text);
+ const before=input?.turns?.slice(-4,-1)||[];
+ const retrying=themePrompt(before[0])&&before[1]?.role==='student'&&before[1].text===last&&before[2]?.role==='assistant'&&/tente|aguarde|try again|intenta/i.test(before[2].text);
+ const awaitingTopic=themePrompt(prev)||retrying;
  const explicit=topicField(body?.completeTopic);
- const question=clean(body?.researchQuestion,350);
+ const question=clean(body?.researchQuestion,350)||(awaitingTopic&&/^(?:qual|quais|como|por que|what|how|why|cu[aá]l|c[oó]mo)\b.+\?$/iu.test(last)?clean(last,350):'');
  const wants=/\b(?:(?:quero|preciso|gere|gerar|fa[cç]a|faz|fazer|mont[eoa]|crie|criar|elabore|elaborar|escreva|redija|desenvolva|desenvolver|produza|produzir|termine|finalize|conclua|redacta|desarrolla|write|generate|create|draft)\b.{0,65}\b(?:monografia|trabalho|relat[oó]rio|artigo|report|monograph|tesina|informe)\b|(?:monografia|monograph|trabalho)\s+(?:completa|completo|complete|inteir[oa])\b)/iu.test(last);
  const informational=/^\s*(?:como|how|what|o que|qual|quais|qu[eé]|no|n[aã]o|not|don.t)\b/iu.test(last);
  if(!mode||((!wants||informational)&&!explicit&&!question&&!awaitingTopic))return {complete:false,needsTheme:false,topic:'',question:''};

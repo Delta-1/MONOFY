@@ -24,7 +24,29 @@
     return out;
   }
   const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);};
-  const handleStatus=n=>n===401?'Entre com Linky para usar mensagens de voz.':n===429?'A Uí está ocupada. Seu áudio ainda não foi descartado; tente novamente.':n===503?'O serviço de voz da Uí está indisponível. Você pode continuar por texto.':'Não consegui enviar seu áudio. Tente novamente.';
+  const handleStatus=(n,code)=>n===401?'Entre com Linky para usar mensagens de voz.':n===429?(code==='quota'?'O Monofy atingiu o limite de voz. Continue por texto; sua gravação está aqui.':code==='provider_quota'?'O Gemini limitou o áudio nesta tentativa. Continue por texto ou tente mais tarde.':'A voz está em uso agora. Aguarde um pouco; sua gravação está aqui.'):n===503?'O serviço de voz não está disponível. Você pode continuar por texto.':'Não consegui enviar seu áudio. Tente novamente.';
+  const clock=n=>{const s=Math.floor(Number.isFinite(n)&&n>=0?n:0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+  function player(audio,label,onPlay){
+    audio.hidden=true;audio.controls=false;
+    const wrap=el('div','muc-audio-bubble');
+    const play=btn('▶',()=>{if(audio.paused){audio.play().catch(()=>sync());}else audio.pause();});
+    const track=el('div','muc-audio-track'),seek=el('input','muc-audio-seek'),time=el('span','muc-audio-time','0:00');
+    seek.type='range';seek.min='0';seek.max='1000';seek.value='0';seek.disabled=true;
+    seek.setAttribute('aria-label','Posição: '+label);
+    const sync=()=>{
+      play.textContent=audio.paused?'▶':'❚❚';
+      play.setAttribute('aria-label',(audio.paused?'Reproduzir: ':'Pausar: ')+label);
+      const d=audio.duration,t=audio.currentTime;
+      seek.disabled=!(Number.isFinite(d)&&d>0);
+      seek.value=seek.disabled?'0':String(Math.round(Math.min(1,t/d)*1000));
+      seek.style.setProperty('--played',Number(seek.value)/10+'%');
+      time.textContent=clock(t>0?t:d);
+    };
+    seek.oninput=()=>{if(!seek.disabled)audio.currentTime=Number(seek.value)/1000*audio.duration;};
+    for(const event of ['loadedmetadata','timeupdate','pause','ended','emptied'])audio.addEventListener(event,sync);
+    audio.addEventListener('play',()=>{onPlay?.();sync();});
+    track.append(seek,time);wrap.append(play,track,audio);sync();return wrap;
+  }
   async function read(r,current,emit){
     if(!/application\/x-ndjson/i.test(r.headers.get('Content-Type')||'')||!r.body){
       const data=await r.json();if(current()){emit(data);return data;}return null;
@@ -63,17 +85,18 @@
     const stop=btn('Parar gravação',finish),cancel=btn('Descartar',()=>clear('Gravação descartada.')),
       send=btn('Enviar áudio',transmit);
     send.className='muc-voice-send';
-    const preview=el('audio','muc-voice-player');preview.controls=true;preview.preload='none';preview.setAttribute('aria-label','Ouvir gravação antes de enviar');
+    const preview=el('audio','muc-voice-player');preview.preload='metadata';preview.setAttribute('aria-label','Ouvir gravação antes de enviar');
+    const previewBubble=player(preview,'Sua gravação',()=>{for(const audio of audioPlayers)audio.pause();});
     const voiceLabel=el('label','muc-voice-label'), voiceInput=el('input');
     voiceInput.type='checkbox';voiceInput.checked=true;voiceInput.onchange=()=>giveReply=voiceInput.checked;
     voiceLabel.append(voiceInput,document.createTextNode('Pedir resposta em áudio'));
-    const actions=el('div','muc-voice-actions');actions.append(stop,cancel,send);bar.append(preview,voiceLabel,actions);
+    const actions=el('div','muc-voice-actions');actions.append(stop,cancel,send);bar.append(previewBubble,voiceLabel,actions);
     function paint(){
       record.hidden=!available();record.disabled=(hook.busy()&&phase!=='recording')||phase==='arming'||phase==='sending';
       bar.dataset.state=phase;
       stop.hidden=phase!=='recording';cancel.hidden=phase==='idle';cancel.textContent=phase==='sending'?'Cancelar envio':'Descartar';
       send.hidden=phase!=='ready';send.disabled=hook.busy();
-      preview.hidden=phase!=='ready';voiceLabel.hidden=phase!=='ready'||!ttsReady;
+      previewBubble.hidden=phase!=='ready';voiceLabel.hidden=phase!=='ready'||!ttsReady;
       record.setAttribute('aria-label',phase==='recording'?'Parar gravação':'Gravar mensagem de voz');
       record.title=record.getAttribute('aria-label');
       record.setAttribute('aria-pressed',String(phase==='recording'));
@@ -157,10 +180,21 @@
       const item=replies.find(x=>x.turn===turn);
       if(!item||!article||article.querySelector('[data-voice-playback]'))return;
       const wrapper=el('div','muc-voice-reply');wrapper.dataset.voicePlayback='true';
-      const audio=el('audio','muc-voice-player');audio.controls=true;audio.preload='none';
-      audio.setAttribute('aria-label','Ouvir resposta da Uí');audio.src=item.url;
-      audio.onplay=()=>{for(const previous of audioPlayers)if(previous!==audio)previous.pause();};
-      audioPlayers.add(audio);wrapper.append(el('span','','Resposta em áudio'),audio);item.players.add(wrapper);article.append(wrapper);
+      const audio=el('audio','muc-voice-player');audio.preload='metadata';
+      audio.src=item.url;
+      const ui=player(audio,turn.role==='student'?'Sua mensagem de voz':'Resposta da Uí',()=>{
+        preview.pause();for(const previous of audioPlayers)if(previous!==audio)previous.pause();
+      });
+      audioPlayers.add(audio);wrapper.append(ui);item.players.add(wrapper);article.querySelector('.muc-who')?.after(wrapper);
+      if(wrapper.parentNode!==article)article.append(wrapper);
+    }
+    function queueAudio(turn,a,url){
+      replies.push({turn,url,players:new Set()});
+      while(replies.length>8){
+        const old=replies.shift();URL.revokeObjectURL(old.url);
+        for(const p of old.players){const v=p.querySelector('audio');v?.pause();audioPlayers.delete(v);p.remove();}
+      }
+      render(turn,a);
     }
     function saveAudio(turn,a,payload){
       if(!turn||payload?.audioStatus!=='ready'||typeof payload.audio!=='string'||payload.audio.length>1500000)return false;
@@ -169,12 +203,7 @@
         if(!content.length)return false;
         const type=payload.mimeType==='audio/wav'?'audio/wav':'audio/mpeg';
         const url=URL.createObjectURL(new Blob([content],{type}));
-        replies.push({turn,url,players:new Set()});
-        while(replies.length>8){
-          const old=replies.shift();URL.revokeObjectURL(old.url);
-          for(const p of old.players){const v=p.querySelector('audio');v?.pause();audioPlayers.delete(v);p.remove();}
-        }
-        render(turn,a);return true;
+        queueAudio(turn,a,url);return true;
       }catch{return false;}
     }
     async function transmit(){
@@ -192,13 +221,14 @@
         const r=await fetch(endpoint,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},signal:token.signal,
           body:JSON.stringify({...snapshot,action:'audio-turn',audioBase64:b64(bytes),mimeType:'audio/wav',audio:wantsAudio,stream:true})});
         if(!valid())return;
-        if(!r.ok){announce(handleStatus(r.status));return;}
+        if(!r.ok){let code;try{code=(await r.json())?.error;}catch{}if(valid())announce(handleStatus(r.status,code));return;}
         const final=await read(r,valid,item=>{
           const transcript=typeof item.transcript==='string'?item.transcript.trim().slice(0,1500):'';
           const response=typeof item.answer==='string'?item.answer.trim().slice(0,6500):'';
           if(item.noSpeech===true||!transcript){announce('Não consegui entender a gravação. Ouça ou tente gravar de novo.');return;}
           if(!response)throw Error('answer');
           retaining=false;answered=true;answer=hook.accept(transcript,response,item.draft);
+          if(answer?.student&&previewUrl){queueAudio(answer.student,answer.studentArticle,previewUrl);previewUrl='';preview.removeAttribute('src');preview.load();}
           announce(wantsAudio?'Preparando o áudio da resposta…':'Resposta disponível em texto.');
         });
         if(!valid())return;
