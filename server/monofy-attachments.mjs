@@ -1,9 +1,10 @@
+import {isOffice,officeText} from './monofy-office.mjs';
 import {TextDecoder} from 'node:util';
 export const MAX_ATTACHMENTS=3;
 export const MAX_FILE_BYTES=2*1024*1024;
 export const MAX_ATTACHMENT_BYTES=3*1024*1024;
 export const MAX_BODY_BYTES=4_400_000;
-const names= new Set(['application/pdf','image/png','image/jpeg','image/webp','text/plain','text/markdown']);
+const names= new Set(['application/pdf','image/png','image/jpeg','image/webp','text/plain','text/markdown','audio/mpeg','audio/mp4','audio/wav','audio/ogg','audio/flac','audio/aac']);
 const magicPng=Buffer.from('89504e470d0a1a0a','hex');
 const nonText=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
 const MAX_TEXT_CHARS=30000;
@@ -25,6 +26,12 @@ function validMagic(b,m){
    return b.length>=8&&b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217;
   case 'image/webp':
    return b.length>=20&&asText(b,0,4)==='RIFF'&&asText(b,8,12)==='WEBP'&&b.readUInt32LE(4)+8===b.length&&/^(?:VP8 |VP8L|VP8X)$/.test(asText(b,12,16));
+  case 'audio/mpeg':return b.length>=4&&(asText(b,0,3)==='ID3'||b[0]===255&&(b[1]&224)===224);
+  case 'audio/mp4':return b.length>=12&&asText(b,4,8)==='ftyp';
+  case 'audio/wav':return b.length>=44&&asText(b,0,4)==='RIFF'&&asText(b,8,12)==='WAVE';
+  case 'audio/ogg':return b.length>=27&&asText(b,0,4)==='OggS';
+  case 'audio/flac':return b.length>=8&&asText(b,0,4)==='fLaC';
+  case 'audio/aac':return b.length>=7&&b[0]===255&&(b[1]&246)===240;
   default:return false;
  }
 }
@@ -36,7 +43,7 @@ export function prepareAttachments(raw){
  const files=[];
  for(const [n,file] of raw.entries()){
   if(!file||typeof file!=='object'||Array.isArray(file)||typeof file.data!=='string'||!file.data.length)return reject(400,'attachment_format');
-  if(typeof file.mime!=='string'||!names.has(file.mime))return reject(415,'attachment_type');
+  if(typeof file.mime!=='string'||(!names.has(file.mime)&&!isOffice(file.mime)))return reject(415,'attachment_type');
   if(file.data.length>Math.ceil(MAX_FILE_BYTES/3)*4)return reject(413,'attachment_size');
   if(file.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(file.data))return reject(400,'attachment_format');
   const body=Buffer.from(file.data,'base64');
@@ -44,7 +51,13 @@ export function prepareAttachments(raw){
   bytes+=body.length;
   if(body.length>MAX_FILE_BYTES||bytes>MAX_ATTACHMENT_BYTES)return reject(413,'attachment_size');
   const ref={index:n+1,name:safeName(file.name,n+1),mime:file.mime};
-  if(file.mime==='text/plain'||file.mime==='text/markdown'){
+  if(isOffice(file.mime)){
+   let text;
+   try{text=officeText(body,file.mime);}catch{return reject(415,'attachment_office');}
+   if(!text)return reject(415,'attachment_office');
+   if(text.length>MAX_TEXT_CHARS)return reject(413,'attachment_text_limit');
+   files.push({...ref,text});
+  }else if(file.mime==='text/plain'||file.mime==='text/markdown'){
    let text;
    try{text=new TextDecoder('utf-8',{fatal:true}).decode(body).trim();}catch{return reject(415,'attachment_encoding');}
    if(!text||nonText.test(text))return reject(415,'attachment_encoding');

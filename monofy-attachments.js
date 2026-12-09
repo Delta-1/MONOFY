@@ -1,15 +1,16 @@
 (() => {
   'use strict';
   const MiB=1024*1024, maxFile=2*MiB, maxTotal=3*MiB, limit=3;
-  const extensions={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',txt:'text/plain',md:'text/markdown',markdown:'text/markdown'};
+  const extensions={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',txt:'text/plain',md:'text/markdown',markdown:'text/markdown',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',flac:'audio/flac',aac:'audio/aac',csv:'text/plain'};
   const accepted=new Set(Object.values(extensions));
-  const allow='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.markdown,application/pdf,image/png,image/jpeg,image/webp,text/plain,text/markdown';
+  const allow=Object.keys(extensions).map(ext=>'.'+ext).join(',');
   const ui=(tag,cls,txt)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(txt)node.textContent=txt;return node;};
   const make=(label,cls)=>{const button=ui('button',cls,label);button.type='button';return button;};
   const mimeOf=file=>{
     const ext=String(file.name||'').split('.').at(-1)?.toLowerCase();
     const declared=String(file.type||'').toLowerCase().split(';')[0];
     if(ext==='md'||ext==='markdown'){if(!declared||['text/plain','text/markdown','application/octet-stream'].includes(declared))return 'text/markdown';return '';}
+    if(extensions[ext]&&(extensions[ext].startsWith('audio/')||['csv','pptx','docx'].includes(ext)))return extensions[ext];
     if(declared&&declared!=='application/octet-stream'){
       const canon=declared==='image/jpg'?'image/jpeg':declared;
       return accepted.has(canon)&&(!extensions[ext]||extensions[ext]===canon)?canon:'';
@@ -55,7 +56,7 @@
       for(const entry of queue){
         const chip=ui('span','mua-chip');
         if(entry.mime.startsWith('image/')){const img=ui('img','mua-image');img.alt='';img.src=entry.preview;chip.append(img);}
-        else{const sym=ui('span','mua-file-mark',entry.mime==='application/pdf'?'PDF':'TXT');sym.setAttribute('aria-hidden','true');chip.append(sym);}
+        else{const sym=ui('span','mua-file-mark',entry.name.split('.').at(-1).slice(0,5).toUpperCase());sym.setAttribute('aria-hidden','true');chip.append(sym);}
         const info=ui('span','mua-file-info');info.append(ui('strong','',entry.name),ui('small','',sizeLabel(entry.file.size)));
         const remove=make('×','mua-remove');remove.setAttribute('aria-label','Remover '+entry.name);remove.disabled=config.busy();
         remove.onclick=()=>{if(config.busy())return;queue=queue.filter(x=>x!==entry);revoke(entry);draw();say('Anexo removido.');plus.focus();};
@@ -71,7 +72,7 @@
     }
     function sync(){
       plus.disabled=config.busy();photos.hidden=files.hidden=!config.enabled();signin.hidden=config.enabled();
-      note.textContent=config.enabled()?'PDF, imagens, TXT ou Markdown. Até 3 arquivos, 2 MB cada e 3 MB somados.':'Use a conta Linky com a IA compartilhada configurada para enviar anexos.';
+      note.textContent=config.enabled()?'PDF, PPTX, DOCX, imagens, áudio e texto. Até 3 arquivos, 2 MB cada e 3 MB somados.':'Use a conta Linky com a IA compartilhada configurada para enviar anexos.';
       for(const b of list.querySelectorAll('button'))b.disabled=config.busy();
     }
     function select(items){
@@ -81,7 +82,7 @@
       for(const file of items){
         if(queue.length>=limit){issues.add('O limite é de 3 arquivos por mensagem.');break;}
         const mime=mimeOf(file),name=safeName(file);
-        if(!mime){issues.add('Formato não aceito. Use PDF, PNG, JPG, WebP, TXT ou Markdown.');continue;}
+        if(!mime){issues.add('Use PDF, PPTX, DOCX, imagens, áudio ou texto. Para PowerPoint antigo, salve como PPTX.');continue;}
         if(!file.size||file.size>maxFile){issues.add('Cada arquivo precisa ter até 2 MB e não pode estar vazio.');continue;}
         if(total+file.size>maxTotal){issues.add('Os arquivos juntos não podem passar de 3 MB.');continue;}
         if(queue.some(x=>x.name===name&&x.file.size===file.size&&x.file.lastModified===file.lastModified))continue;
@@ -102,7 +103,7 @@
     chat.addEventListener('close',()=>{if(!chat.open)clear();});
     sync();
     const err=(code,status)=>{
-      const messages={attachment_type:'Um arquivo não corresponde ao formato aceito. Remova ou converta o arquivo e tente de novo.',attachment_size:'Um arquivo ultrapassou o limite. Cada arquivo pode ter até 2 MB e o total pode ter até 3 MB.',attachment_total:'Os anexos juntos ultrapassaram 3 MB.',attachment_count:'Anexe no máximo 3 arquivos por mensagem.',attachment_text:'Não consegui ler esse arquivo de texto. Experimente salvá-lo como UTF-8.',attachment_read:'Não consegui abrir um arquivo deste dispositivo. Remova e adicione-o novamente.'};
+      const messages={attachment_office:'Não consegui extrair texto desse Word ou PowerPoint. Tente exportar para PDF e anexar novamente.',attachment_type:'Um arquivo não corresponde ao formato aceito. Remova ou converta o arquivo e tente de novo.',attachment_size:'Um arquivo ultrapassou o limite. Cada arquivo pode ter até 2 MB e o total pode ter até 3 MB.',attachment_total:'Os anexos juntos ultrapassaram 3 MB.',attachment_count:'Anexe no máximo 3 arquivos por mensagem.',attachment_text:'Não consegui ler esse arquivo de texto. Experimente salvá-lo como UTF-8.',attachment_read:'Não consegui abrir um arquivo deste dispositivo. Remova e adicione-o novamente.'};
       return messages[code]||(status===413?messages.attachment_size:status===415?messages.attachment_type:'Não foi possível usar os anexos nesta mensagem. Eles continuam selecionados para você tentar de novo.');
     };
     return {

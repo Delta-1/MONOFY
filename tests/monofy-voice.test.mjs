@@ -243,3 +243,11 @@ test('spoken interruption sends the original exchange and the added audio in one
  assert.equal(JSON.parse(requests[0].body.contents[0].parts[0].text).turns.length,2);
  assert.equal(requests[0].body.contents[0].parts[1].inlineData.data,sample);
 });
+
+test('reading an existing answer uses voice synthesis without a second Gemini answer',async()=>{
+ const out=await call(ttsEnv,{body:{action:'speak',text:'Este é o texto da resposta.'}});
+ assert.equal(out.status,200);
+ assert.equal(out.body.audio,Buffer.from(mp3).toString('base64'));
+ assert.equal(out.calls.filter(x=>x.url.includes('elevenlabs')).length,1);
+ assert.equal(out.calls.some(x=>x.url.includes('googleapis')),false);
+});

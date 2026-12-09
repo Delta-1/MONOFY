@@ -1,0 +1,24 @@
+.muc-new-voice{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-bottom:.45rem;padding:.5rem .65rem;border:1px solid var(--muc-line);border-radius:1rem;background:var(--muc-paper)}
+.muc-new-voice canvas{width:min(40%,12rem);height:30px;margin-right:auto}
+.muc-new-voice span{font-size:.74rem;color:var(--muc-muted)}
+.muc-voice-control{display:grid;place-items:center;width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--muc-tint);color:var(--muc-violet);cursor:pointer}
+.muc-voice-control:disabled{opacity:.45}
+.muc-composer textarea{align-self:stretch}
+.muc-reply-voice{display:grid;justify-items:start;gap:.25rem;margin:.35rem 0;color:var(--muc-muted)}
+.muc-reply-voice audio{max-width:100%;width:270px;height:38px}
+.muc-reply-voice summary{cursor:pointer;font-size:.78rem}
+.muc-msg{animation:muc-bubble-in 240ms cubic-bezier(.2,.8,.3,1) both}
+.muc-student{transform-origin:bottom right}.muc-assistant{transform-origin:bottom left}
+@keyframes muc-bubble-in{from{opacity:0;transform:translateY(6px) scale(.975)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.muc-msg{animation:none}}
+#monofy-graphics,#monofy-presentation-notes{width:min(660px,calc(100vw - 1.5rem));max-height:85dvh;padding:1rem;border:1px solid #d9d2f2;border-radius:1.1rem;background:#faf8ff;color:#262238}
+#monofy-graphics::backdrop,#monofy-presentation-notes::backdrop{background:#17122d90}
+#monofy-graphics header,#monofy-presentation-notes header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem;font-weight:700}
+#monofy-graphics header button,#monofy-presentation-notes header button{width:44px;height:44px;border-radius:50%;background:#eee8fa;font-size:1.4rem}
+#monofy-graphics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+#monofy-graphics-grid button{background:#fff;color:#41316b;box-shadow:0 1px 4px #1c10441a;font-size:.82rem}
+#monofy-graphics-grid img{display:block;width:100%;margin-bottom:.35rem}
+@media(max-width:520px){#monofy-graphics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#monofy-presentation-notes h3{margin-top:.7rem;font-weight:700}
+#monofy-presentation-notes p{margin:.25rem 0 .7rem;white-space:pre-wrap}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {zipSync,strToU8} from 'fflate';
 import {randomBytes} from 'node:crypto';
 import {seal} from '../server/account-security.mjs';
 import {readConfig,encryptKey,ORIGIN,SESSION} from '../server/monofy-control.mjs';
@@ -49,6 +50,7 @@ const api=makeUi(env,async (url,options)=>{
   const input=JSON.parse(cited.text);
   const verified=input.sourceRecords[0]?.id;
   const response=value=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]});
+  if(input.presentation)return response({title:'Apresentação',slides:[{type:'content',heading:'Ponto principal',body:'Texto do slide'}],script:'Fala inicial.',summary:'Resumo.'});
   if(input.chapter)return response({text:'Teste [S123] '+(verified?'['+verified+'] ':'')+Array(1200).fill('palavra').join(' '),summary:'Síntese '+input.chapter.heading});
   if(Array.isArray(input.chapters))return response({
    opening:[{heading:'Resumo',text:'Síntese geral.'},{heading:'Introdução',text:'Questão de pesquisa.'}],
@@ -70,6 +72,9 @@ async function call(body,email=env.MONOFY_OWNER_EMAIL,origin=ORIGIN){
  const req={method:'POST',body,headers:{host:new URL(ORIGIN).host,origin,'content-type':'application/json'}};
  if(email)req.headers.cookie=SESSION+'='+seal(config.sessionKey,SESSION,{subject:'a'.repeat(64),email,admin:true});
  const res={headers:{},setHeader(k,v){this.headers[k]=v;},status(code){this.code=code;return this;},json(value){this.value=value;return value;}};
+ if(body.progress){
+  res.events=[];res.write=line=>res.events.push(JSON.parse(line));res.end=()=>{res.ended=true;};
+ }
  await api(req,res);
  return res;
 }
@@ -208,4 +213,30 @@ test('a specific project title starts writing; a student can still ask for help 
  assert.equal(student.value.mode,'guide');
  const request=records.find(x=>x.href.includes('generativelanguage')).body;
  assert.equal(JSON.parse(request.contents[0].parts[0].text).project.draft,project.rascunho);
+});
+
+test('PPTX extraction preserves slide order and validates audio signatures',()=>{
+ const mime='application/vnd.openxmlformats-officedocument.presentationml.presentation';
+ const slide=t=>strToU8('<p:sld><a:p><a:r><a:t>'+t+'</a:t></a:r></a:p></p:sld>');
+ const ppt=zipSync({'ppt/slides/slide10.xml':slide('Depois'),'ppt/slides/slide2.xml':slide('Antes')});
+ const audio=attachment('audio/mpeg',Buffer.from('ID3sample'));
+ assert.match(prepareAttachments([attachment(mime,ppt),audio]).files[0].text,/Antes[\s\S]*Depois/);
+ assert.equal(prepareAttachments([attachment('audio/mpeg','invalid')]).error,'attachment_signature');
+});
+test('complete generation streams actual stages and still returns the final document',async()=>{
+ const r=await call({turns:turn('Faça uma monografia sobre metabolismo dos lipídios.'),progress:true,researchEnabled:true});
+ assert.equal(r.code,200);assert.equal(r.ended,true);
+ assert.deepEqual(r.events.filter(e=>e.type==='progress').map(e=>e.stage),['research','outline','chapters','chapters','chapters','chapters','assemble']);
+ assert.equal(r.events.at(-1).payload.mode,'complete');
+});
+test('presentation uses the existing document and returns structured slides and notes',async()=>{
+ records.length=0;
+ const r=await call({turns:turn('Crie slides e roteiro'),presentation:'package',presentationSource:'Resultados do documento a apresentar',progress:true},'student@example.org');
+ assert.equal(r.ended,true);
+ assert.equal(r.events[0].stage,'presentation');
+ const result=JSON.parse(r.events.at(-1).payload.text);
+ assert.equal(result.draft,null);
+ assert.equal(result.presentation.slides[0].heading,'Ponto principal');
+ assert.equal(result.presentation.script,'Fala inicial.');
+ assert.match(JSON.stringify(records.find(record=>record.href.includes('googleapis')).body),/Resultados do documento/);
 });
