@@ -33,3 +33,15 @@
  .muc-collab-footer p{margin:0}
 }
 @media print{.muc-collab{display:none!important}}
+
+/* A closed preview uses a compact row, not an empty desktop column. */
+.muc[open].muc-has-collab:not(.muc-preview-open){grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+.muc-has-collab:not(.muc-preview-open) .muc-flow{grid-row:3}
+.muc-has-collab:not(.muc-preview-open) .muc-bottom{grid-row:4}
+.muc-has-collab:not(.muc-preview-open) .muc-collab{grid-column:1;grid-row:2;border:0;background:transparent}
+.muc-has-collab:not(.muc-preview-open) .muc-collab-summary{min-height:44px;justify-content:flex-end;border:0;background:transparent;padding:.42rem clamp(.85rem,3vw,2rem)}
+.muc-context-notice{position:absolute;top:calc(max(.45rem,env(safe-area-inset-top)) + 60px);left:50%;transform:translateX(-50%);z-index:3;max-width:calc(100% - 1.5rem);width:max-content;padding:.48rem .8rem;border:1px solid var(--muc-line);border-radius:.75rem;background:var(--muc-tint);color:var(--muc-text);font-size:.8rem;pointer-events:none;box-shadow:0 4px 12px #0004}
+.muc-context-card{padding:.65rem .8rem;background:var(--muc-paper);border:1px solid var(--muc-line);border-radius:.82rem}
+.muc-context-card h3{margin:0;font-size:.96rem;font-weight:700}
+.muc-context-card p{margin:.2rem 0 .48rem;color:var(--muc-muted);font-size:.82rem}
+.muc-context-card .muc-shortcuts{justify-content:flex-start}
