@@ -54,7 +54,7 @@ export function selectGeneration(body,input,user){
  const awaitingTopic=themePrompt(prev)||retrying;
  const explicit=topicField(body?.completeTopic);
  const question=clean(body?.researchQuestion,350)||(awaitingTopic&&/^(?:qual|quais|como|por que|what|how|why|cu[aá]l|c[oó]mo)\b.+\?$/iu.test(last)?clean(last,350):'');
- const wants=/\b(?:(?:quero|preciso|gere|gerar|fa[cç]a|faz|fazer|mont[eoa]|crie|criar|elabore|elaborar|escreva|redija|desenvolva|desenvolver|produza|produzir|termine|finalize|conclua|redacta|desarrolla|write|generate|create|draft)\b.{0,65}\b(?:monografia|trabalho|relat[oó]rio|artigo|report|monograph|tesina|informe)\b|(?:monografia|monograph|trabalho)\s+(?:completa|completo|complete|inteir[oa])\b)/iu.test(last);
+ const wants=/\b(?:(?:quero|preciso|gere|gerar|fa[cç]a|faz|fazer|mont[eoa]|crie|criar|elabore|elaborar|escreva|redija|desenvolva|desenvolver|produza|produzir|termine|finalize|conclua|redacta|desarrolla|write|generate|create|draft)\b.{0,65}\b(?:monografia|tcc|trabalho|relat[oó]rio|artigo|report|monograph|tesina|informe)\b|(?:monografia|monograph|tcc|trabalho)\s+(?:completa|completo|complete|inteir[oa])\b)/iu.test(last);
  const informational=/^\s*(?:como|how|what|o que|qual|quais|qu[eé]|no|n[aã]o|not|don.t)\b/iu.test(last);
  if(!mode||((!wants||informational)&&!explicit&&!question&&!awaitingTopic))return {complete:false,needsTheme:false,topic:'',question:''};
  const named=topicOf(last);
@@ -116,39 +116,71 @@ async function developMonograph({generate,payload,generation,language,hasAttachm
  try{
   progress('outline');
   const plan=await request(
-   'Organize os requisitos, os materiais e as fontes antes de redigir. Retorne {title, brief, chapters:[{heading, scope}]}. Proponha de 3 a 12 capítulos conforme o que a investigação exige. Inclua objetivos e metodologia onde couber, fundamentação, discussão crítica e limitações. Reserve resumo, introdução e conclusão para a etapa de síntese. O brief deve incorporar fatos, notas e regras de anexos relevantes para a redação, com sua origem. Preserve os requisitos e o foco pedidos pela pessoa.',
-   {...payload,generation},6500,hasAttachments);
+   'Elabore o plano de uma monografia de graduação. Retorne {title, brief, chapters:[{heading, scope, kind, topics:[{heading,scope}]}]}. Use os tipos objectives, method, theory e discussion. Inclua ao menos um capítulo de cada tipo. Divida a fundamentação em 2 a 4 capítulos complementares, com pelo menos 8 subtópicos teóricos no conjunto e 2 a 5 por capítulo. Nos demais capítulos, planeje de 1 a 4 subtópicos conforme o assunto. No máximo 9 capítulos. Dê a cada subtópico um recorte próprio com conceitos, mecanismos, questões ou evidências a desenvolver. Distribua a discussão, implicações e limitações. Reserve resumo, abstract, introdução e conclusão para a síntese. Adapte os títulos à norma da instituição e preserve a estrutura do material enviado sempre que possível, usando subdivisões dentro dela. Registre no brief a pergunta, os objetivos, os fatos dos anexos e sua origem, a metodologia sustentada pelo material e quais evidências são insuficientes.',
+   {...payload,generation},8000,hasAttachments);
   const title=clean(plan?.title,120);
-  const chapters=Array.isArray(plan?.chapters)?plan.chapters.map(c=>({heading:clean(c?.heading,100),scope:clean(c?.scope,2000)})):[];
-  if(!title||chapters.length<3||chapters.length>12||chapters.some(c=>!c.heading||!c.scope)||
+  const chapters=Array.isArray(plan?.chapters)?plan.chapters.map(c=>({
+   heading:clean(c?.heading,120),scope:clean(c?.scope,2000),kind:c?.kind,
+   topics:Array.isArray(c?.topics)?c.topics.map(t=>({heading:clean(t?.heading,120),scope:clean(t?.scope,1400)})):[],
+  })):[];
+  const kinds=['objectives','method','theory','discussion'];
+  const theory=chapters.filter(c=>c.kind==='theory');
+  if(!title||chapters.length>9||kinds.some(kind=>!chapters.some(c=>c.kind===kind))||
+     theory.length<2||theory.reduce((total,c)=>total+c.topics.length,0)<8||
+     chapters.some(c=>!c.heading||!c.scope||!kinds.includes(c.kind)||!c.topics.length||c.topics.length>5||
+       c.topics.some(t=>!t.heading||!t.scope)||new Set(c.topics.map(t=>t.heading.toLowerCase())).size!==c.topics.length)||
      new Set(chapters.map(c=>c.heading.toLowerCase())).size!==chapters.length)throw new Error('outline');
 
   const context={generation,title,brief:clean(plan.brief,15000),project:payload.project,notes:payload.notes,
    turns:payload.turns,previousDraft:payload.previousDraft,sourceRecords:payload.sourceRecords};
-  const outline=chapters.map(c=>c.heading);
+  const outline=chapters.map(c=>({heading:c.heading,topics:c.topics.map(t=>t.heading)}));
   const written=[];
   let completed=0;
   progress('chapters',0,chapters.length);
-  for(let start=0;start<chapters.length;start+=4){
-   const batch=await Promise.all(chapters.slice(start,start+4).map(async chapter=>{
-    const result=await request(
-     'Desenvolva somente o capítulo indicado, articulando-o com o plano e as fontes. Redija tantos parágrafos quanto a profundidade do capítulo exigir. Compare evidências e explique implicações quando houver base. Retorne {text, summary}. Separe parágrafos com quebras de linha. O summary será usado para integrar a introdução e a conclusão.',
-     {...context,outline,chapter},8500);
-    if(typeof result?.text!=='string'||result.text.trim().length<250||!clean(result?.summary,3500))throw new Error('chapter');
-    progress('chapters',++completed,chapters.length);
-    return {heading:chapter.heading,text:sanitize(result.text.trim()),summary:clean(result.summary,3500)};
-   }));
-   written.push(...batch);
+  const words=text=>text.match(/[\p{L}\p{N}]+/gu)?.length||0;
+  const paragraphs=text=>text.split(/\n+/).map(line=>line.trim()).filter(Boolean);
+  const isDeveloped=(text,minimum)=>words(text)>=minimum&&new Set(paragraphs(text).filter(line=>words(line)>=30)).size>=3;
+
+  async function writeChapter(chapter){
+   const theoryChapter=chapter.kind==='theory';
+   const minimum=theoryChapter?380:160;
+   const direction={
+    theory:'Defina e diferencie conceitos, explique mecanismos e relações, discuta as evidências pertinentes e termine com as implicações para a pergunta. Quando houver resultados divergentes, explique como métodos e contextos podem justificar a diferença.',
+    objectives:'Delimite o problema e a relevância. Formule objetivo geral e objetivos específicos coerentes com a pergunta. Desenvolva a justificativa dos recortes e preserve formulações acadêmicas concisas para os enunciados.',
+    method:'Explique desenho, critérios, fontes, procedimento de coleta ou de busca, método de análise e limitações. Se os registros não comprovarem a execução da coleta ou busca, descreva procedimento proposto ou caracterize a síntese disponível com exatidão.',
+    discussion:'Interprete as evidências em relação a cada objetivo, contraste explicações e resultados quando disponíveis, explique incertezas, implicações, limites e lacunas. Evite recapitular o marco teórico.',
+   }[chapter.kind];
+   const task='Redija todos os subtópicos do capítulo indicado, na ordem, em prosa acadêmica desenvolvida. Retorne {subsections:[{text}],summary}. Cada subtópico deve ter '+(theoryChapter?'550–850':'230–420')+' palavras próprias, organizadas em pelo menos três parágrafos substantivos com quebras de linha. '+direction+' Não repita subtópicos vizinhos, não inclua os títulos no campo text e não preencha extensão com paráfrases. O summary deve sintetizar achados, limites e relações com os objetivos para uso na conclusão.';
+   let subsections=[],summary='';
+   for(let attempt=0;attempt<2;attempt++){
+    const result=await request(task+(attempt?' A versão anterior deixou lacunas: redija novamente o capítulo inteiro e desenvolva cada subtópico de forma independente.':''),{...context,outline,chapter},11000);
+    subsections=Array.isArray(result?.subsections)&&result.subsections.length===chapter.topics.length
+     ? chapter.topics.map((topic,i)=>({heading:topic.heading,text:sanitize(clean(result.subsections[i]?.text,15000))})):[];
+    summary=clean(result?.summary,3500);
+    if(summary&&subsections.length&&subsections.every(part=>isDeveloped(part.text,minimum)))break;
+    subsections=[];
+   }
+   if(!subsections.length)throw new Error('chapter_depth');
+   progress('chapters',++completed,chapters.length);
+   return {heading:chapter.heading,text:'',subsections,summary};
   }
 
+  for(let start=0;start<chapters.length;start+=4){
+   const batch=await Promise.all(chapters.slice(start,start+4).map(writeChapter));
+   written.push(...batch);
+  }
   progress('assemble');
+  const needsAbstract=language!=='English';
   const synthesis=await request(
-   'Com base nos capítulos redigidos, escreva o resumo com palavras-chave, a introdução com problema e justificativa e a conclusão. Retorne {opening:[{heading,text},{heading,text}], closing:{heading,text}}. A conclusão deve responder à pergunta de pesquisa com as ressalvas sustentadas pelo texto. Não introduza resultados inéditos.',
-   {generation,title,brief:context.brief,chapters:written.map(({heading,summary})=>({heading,summary})),sourceRecords:payload.sourceRecords},6500);
-  const closing=Array.isArray(synthesis?.opening)&&synthesis.opening.length===2?[...synthesis.opening,synthesis.closing]:[];
-  if(closing.length!==3||closing.some(c=>!clean(c?.heading,100)||!clean(c?.text,1)))throw new Error('synthesis');
-  const section=c=>({heading:clean(c.heading,100),text:sanitize(c.text.trim())});
-  return {answer:monographReady[language],draft:{title,sections:[...closing.slice(0,2).map(section),...written.map(section),section(closing[2])]}};
+   'Integre a monografia a partir dos capítulos já redigidos. Retorne {opening:[{heading,text}], closing:{heading,text}}. Em opening, escreva primeiro o resumo (propósito, método, achados sustentados, conclusão e palavras-chave), '+(needsAbstract?'depois o Abstract em inglês com Keywords, ':'')+'e por fim a introdução desenvolvida em pelo menos três parágrafos com delimitação, pergunta, justificativa e organização do trabalho. Na conclusão, responda à pergunta, retome os objetivos específicos, integre as evidências e explicite as limitações e implicações em pelo menos três parágrafos. Não introduza resultados inéditos.',
+   {generation,title,brief:context.brief,chapters:written.map(({heading,summary})=>({heading,summary})),sourceRecords:payload.sourceRecords},8000);
+  const opening=synthesis?.opening,closing=synthesis?.closing;
+  const minimumOpen=needsAbstract?3:2;
+  if(!Array.isArray(opening)||opening.length!==minimumOpen||
+     [...opening,closing].some(c=>!clean(c?.heading,120)||words(clean(c?.text,10000))<65)||
+     !isDeveloped(opening.at(-1).text,160)||!isDeveloped(closing.text,160))throw new Error('synthesis');
+  const section=c=>({heading:clean(c.heading,120),text:sanitize(c.text.trim())});
+  return {answer:monographReady[language],draft:{title,sections:[...opening.map(section),...written.map(({summary,...chapter})=>chapter),section(closing)]}};
  }finally{controller.abort();}
 }
 
@@ -231,7 +263,8 @@ export function makeUi(env=process.env,fetcher=fetch){
      body:JSON.stringify({
       systemInstruction:{parts:[{text:instruction}]},
       contents:[{role:'user',parts:[{text:JSON.stringify(payload)},...(withAttachments?attachmentParts(reference.files):[])]}],
-      generationConfig:{responseMimeType:'application/json',temperature:0.35,maxOutputTokens:tokens},
+      generationConfig:{responseMimeType:'application/json',temperature:0.35,maxOutputTokens:tokens,
+       ...(complete&&/^gemini-2\.5-flash(?:-lite)?$/.test(settings.model)?{thinkingConfig:{thinkingBudget:512}}:{})},
      }),
     });
     if(!reply.ok)throw Object.assign(new Error('provider'),{status:reply.status});
@@ -271,7 +304,7 @@ export function makeUi(env=process.env,fetcher=fetch){
    const rawAnswer=typeof parsed.answer==='string'?parsed.answer:'';
    const rawMessages=Array.isArray(parsed.messages)?parsed.messages.filter(x=>typeof x==='string').slice(0,3):[];
    if(!complete)parsed.draft=generationDraft(parsed.draft,sanitize);
-   const draftText=Array.isArray(parsed.draft?.sections)?parsed.draft.sections.map(s=>s?.text||'').join('\n'):'';
+   const draftText=Array.isArray(parsed.draft?.sections)?parsed.draft.sections.flatMap(s=>[s.text,...(s.subsections||[]).map(part=>part.text)]).join('\n'):'';
    const cited=new Set([...String([draftText,rawAnswer,...rawMessages].join('\n')).matchAll(/\[(S\d+)\]/g)].map(m=>m[1]));
    const draftIds=new Set([...draftText.matchAll(/\[(S\d+)\]/g)].map(m=>m[1]));
    const noRaw=s=>stripChatCitations(s).replace(/(?:^|\n)\s*(?:referências bibliográficas|fontes localizadas|bibliography|references|lista de fuentes)\s*:?\s*\n[\s\S]*$/iu,'').trim();

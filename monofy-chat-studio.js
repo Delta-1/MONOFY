@@ -73,17 +73,21 @@
     finally{await context.close().catch(()=>{});}
   }
   function recorder(chat,form,input,hooks){
-    const tray=el('section','muc-new-voice');tray.hidden=true;
+    const tray=el('div','muc-new-voice');tray.hidden=true;
     const wave=el('canvas');wave.width=260;wave.height=40;wave.setAttribute('aria-hidden','true');
     const note=el('span');note.setAttribute('role','status');
     const mic=control('Gravar áudio',icons.mic,begin);
     const stop=control('Parar e transcrever',icons.stop,()=>finish(false));
     const send=control('Transcrever e enviar',icons.send,()=>finish(true));
-    const cancel=control('Descartar gravação',icons.cancel,clear);
-    tray.append(wave,note,stop,send,cancel);form.before(tray);form.querySelector('[type=submit]').before(mic);
+    const cancel=control('Descartar gravação',icons.cancel,()=>{clear();input.focus();});
+    tray.append(cancel,wave,note,stop,send);form.append(tray);form.querySelector('[type=submit]').before(mic);
     const supported=Boolean(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia);
     let capture=null, controller=null, version=0;
-    function sync(){mic.hidden=!supported||!hooks.enabled();mic.disabled=hooks.busy()||!tray.hidden;}
+    function sync(){
+      mic.hidden=!supported||!hooks.enabled();
+      mic.disabled=hooks.busy()||!tray.hidden;
+      form.classList.toggle('muc-recording',!tray.hidden);
+    }
     function clear(){
       version++;controller?.abort();controller=null;
       if(capture){if(capture.recorder.state!=='inactive')capture.recorder.stop();release(capture);capture=null;}
@@ -111,7 +115,7 @@
     }
     async function begin(){
       if(hooks.busy()||!hooks.enabled()||!tray.hidden)return;
-      const job=++version;tray.hidden=false;stop.hidden=send.hidden=true;note.textContent='Abrindo microfone…';sync();
+      const job=++version;tray.hidden=false;stop.hidden=send.hidden=true;note.textContent='Abrindo microfone…';sync();cancel.focus();
       let stream;
       try{
         stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -127,7 +131,7 @@
           item.context.createMediaStreamSource(stream).connect(item.analyser);
         }catch{}
         draw(item);item.timer=setTimeout(()=>finish(false),20000);
-        stop.hidden=send.hidden=false;note.textContent='Gravando';
+        stop.hidden=send.hidden=false;note.textContent='Gravando';stop.focus();
       }catch{stream?.getTracks().forEach(track=>track.stop());clear();hooks.status('Não consegui acessar o microfone.');}
     }
     async function finish(submit){

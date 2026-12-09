@@ -1,6 +1,9 @@
-.muc-new-voice{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-bottom:.45rem;padding:.5rem .65rem;border:1px solid var(--muc-line);border-radius:1rem;background:var(--muc-paper)}
-.muc-new-voice canvas{width:min(40%,12rem);height:30px;margin-right:auto}
-.muc-new-voice span{font-size:.74rem;color:var(--muc-muted)}
+#monofy-ui-chat .muc-composer.muc-recording{align-items:center}
+#monofy-ui-chat .muc-composer.muc-recording > :not(.muc-new-voice){display:none!important}
+.muc-new-voice{display:flex;flex:1;min-width:0;align-items:center;gap:.35rem}
+.muc-new-voice canvas{display:block;flex:1;min-width:1.5rem;width:0;height:33px}
+.muc-new-voice span{font-size:.72rem;color:var(--muc-muted);max-width:38%;overflow-wrap:anywhere}
+.muc-new-voice .muc-voice-control:last-child{background:#6241da;color:white}
 .muc-voice-control{display:grid;place-items:center;width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--muc-tint);color:var(--muc-violet);cursor:pointer}
 .muc-voice-control:disabled{opacity:.45}
 .muc-composer textarea{align-self:stretch}

@@ -134,7 +134,13 @@
     const response=cap(obj?.answer,6500)||'Veja a estrutura abaixo e revise o que ainda falta.';
     const title=cap(obj?.draft?.title,120).replace(/[<>"'&]/g,' ').replace(/\s+/g,' ').trim();
     const sections=(Array.isArray(obj?.draft?.sections)?obj.draft.sections:[])
-      .map(s=>({heading:cap(s?.heading,100),text:typeof s?.text==='string'?s.text.trim():''})).filter(s=>s.heading&&s.text);
+      .map(s=>({
+        heading:cap(s?.heading,120),
+        text:typeof s?.text==='string'?s.text.trim():'',
+        subsections:Array.isArray(s?.subsections)?s.subsections.map(part=>({
+          heading:cap(part?.heading,120),text:typeof part?.text==='string'?part.text.trim():'',
+        })).filter(part=>part.heading&&part.text):[],
+      })).filter(s=>s.heading&&(s.text||s.subsections.length));
     const figures=(Array.isArray(obj?.draft?.figures)?obj.draft.figures:[]).slice(0,2).map(f=>({title:cap(f?.title,100),caption:cap(f?.caption,250),labels:(Array.isArray(f?.labels)?f.labels:[]).slice(0,5).map(l=>cap(l,65)).filter(Boolean)})).filter(f=>f.title&&f.labels.length>=2);
     return {answer:response,draft:title&&sections.length?{title,sections,figures}:null};
   }
@@ -167,7 +173,12 @@
         try{if(typeof monofyFlushPending==='function')monofyFlushPending();}catch(_){}
         if(currentId)current=state.history.find(x=>x.id===currentId);
         const id='doc-ui-'+crypto.randomUUID();
-        const sections=draft.sections.map(s=>({id:'sec-ui-'+crypto.randomUUID(),title:escape(s.heading),content:s.text.split(/\n+/).filter(Boolean).map(p=>'<p>'+escape(p)+'</p>').join('')}));
+        const paragraphs=text=>text.split(/\n+/).filter(Boolean).map(p=>'<p>'+escape(p)+'</p>').join('');
+        const sections=draft.sections.map(s=>({
+          id:'sec-ui-'+crypto.randomUUID(),
+          title:escape(s.heading),
+          content:paragraphs(s.text)+(s.subsections||[]).map(part=>'<h2>'+escape(part.heading)+'</h2>'+paragraphs(part.text)).join(''),
+        }));
         const figs=(draft.figures||[]).map(f=>{const img=figureImage(f);return img?'<p style="text-align:center"><img src="'+img+'" alt="'+escape(f.title)+'" style="max-width:100%;height:auto"></p><p>'+escape(f.caption||f.title)+' (Esquema conceitual gerado por IA.)</p>':'';}).join('');
         if(figs){const insertAt=sections.findIndex(s=>/referências bibliográficas/i.test(s.title));sections.splice(insertAt<0?sections.length:insertAt,0,{id:'sec-ui-'+crypto.randomUUID(),title:'Figuras de apoio',content:figs});}
         if(current){

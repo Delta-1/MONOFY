@@ -24,7 +24,10 @@
     const margins=[pt(3),pt(2),pt(2),pt(3)];
     const front=coverKeys.map(key=>clean(cover[key],220)).filter(Boolean);
     return {title:clean(draft.title,120)||'Monografia',front,logo:dataBytes(opts.logo)?opts.logo:null,width,height,margins,fontSize,spacing,normName:clean(norm.fonte,60)||'Times New Roman',
-      sections:draft.sections.map(s=>({heading:clean(s.heading,100),lines:String(s.text||'').trim().split(/\n+/).filter(Boolean)})),
+      sections:draft.sections.flatMap(s=>[
+        {heading:clean(s.heading,120),level:1,lines:String(s.text||'').trim().split(/\n+/).filter(Boolean)},
+        ...(s.subsections||[]).map(part=>({heading:clean(part.heading,120),level:2,lines:String(part.text||'').trim().split(/\n+/).filter(Boolean)})),
+      ]),
       figures:(draft.figures||[]).slice(0,2).map(f=>({title:clean(f.title,100),caption:clean(f.caption,250)||'Esquema conceitual gerado por IA.',image:opts.figureImage?.(f)})),
       watermark:!opts.admin&&!opts.watermarkRemoved};
   }
@@ -38,7 +41,7 @@
     const [top,right,bottom,left]=data.margins.map(x=>Math.round(x*20));
     const footer=new Footer({children:[new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({children:[PageNumber.CURRENT]})]})]});
     const title=new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:360},children:[new TextRun({text:data.title,bold:true,size:36})]});
-    const sections=data.sections.flatMap(s=>[new Paragraph({text:s.heading,heading:HeadingLevel.HEADING_1,keepNext:true,spacing:{before:240,after:100}}),
+    const sections=data.sections.flatMap(s=>[new Paragraph({text:s.heading,heading:s.level===2?HeadingLevel.HEADING_2:HeadingLevel.HEADING_1,keepNext:true,spacing:{before:240,after:100}}),
       ...s.lines.map(line=>new Paragraph({children:[new TextRun(line)],spacing:{line:Math.round(240*data.spacing),after:130}}))]);
     if(data.figures.length){
       const figs=data.figures.flatMap(f=>{const bytes=dataBytes(f.image);return bytes?[new Paragraph({alignment:AlignmentType.CENTER,children:[new ImageRun({...bytes,transformation:{width:490,height:Math.round(490*(imageHeight(f.image)||520)/1000)}})]}),new Paragraph({text:f.title+'. '+f.caption,alignment:AlignmentType.CENTER})]:[];});
@@ -114,7 +117,7 @@
     for(const section of data.sections){
       if(/^refer[eê]ncias/i.test(section.heading))await figures();
       if(y+45>data.height-bottom)newPage();
-      text(section.heading,{size:Math.min(16,data.fontSize+2),bold:true});
+      text(section.heading,{size:Math.min(16,data.fontSize+(section.level===2?0:2)),bold:true});
       for(const line of section.lines)text(line);
     }
     await figures();
