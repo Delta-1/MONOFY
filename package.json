@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "fflate": "0.8.2",
+    "lucide": "1.89.0",
     "openid-client": "6.9.0"
   },
   "devDependencies": {

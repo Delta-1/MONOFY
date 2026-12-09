@@ -2,6 +2,8 @@ import {cp,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
 const files=['index.html','hub.js','hub.css','drive-sync.js','manifest.json','sw.js','icon','vendor','colar-texto.js','recuperar.html','recuperar.js','recuperar.css'];
 await rm('dist',{recursive:true,force:true});await mkdir('dist');
 for(const file of files)await cp(file,'dist/'+file,{recursive:true});
+await cp('node_modules/lucide/dist/umd/lucide.min.js','dist/vendor/lucide-1.89.0.js');
+await cp('node_modules/lucide/LICENSE','dist/vendor/LICENSE-lucide.txt');
 const edit=async(file,changes)=>{
  let data=await readFile('dist/'+file,'utf8');
  for(const [a,b] of changes){if(!data.includes(a))throw Error('Ponto clássico mudou: '+a);data=data.replace(a,b);}
@@ -10,6 +12,7 @@ const edit=async(file,changes)=>{
 await edit('index.html',[
  ['href="hub.css"','href="hub.css?v=classic-2"'],
  ['id="hub-screen" class=','id="hub-screen" role="region" aria-label="Início do Monofy" tabindex="0" class='],
+ ['https://unpkg.com/lucide@latest','vendor/lucide-1.89.0.js'],
  ['https://unpkg.com/docx@9.7.1/dist/index.umd.cjs','vendor/docx-9.7.1.js'],
  ['https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js','vendor/mammoth-1.8.0.js'],
  ['src="hub.js?v=43"','src="hub.js?v=classic-1"'],
@@ -20,6 +23,7 @@ await edit('hub.js', [['O que vamos criar hoje?</p>', "O que vamos criar hoje?</
 await edit('sw.js',[
  ["'hub.css'","'hub.css?v=classic-2'"],
  ['monofy-cache-v43','monofy-cache-classic-1'],
+ ['https://unpkg.com/lucide@latest','vendor/lucide-1.89.0.js'],
  ['hub.js?v=43','hub.js?v=classic-1'],
  ["  'index.html',","  'index.html',\n  'colar-texto.js',\n  'vendor/docx-9.7.1.js',"],
  ['return cache.addAll(ASSETS);','return Promise.allSettled(ASSETS.map((asset) => cache.add(asset)));'],
@@ -64,3 +68,5 @@ await import('./monofy-profile-build.mjs');
 await import('./monofy-chat-voice-build.mjs');
 await import('./monofy-home-create-build.mjs');
 await import('./monofy-chat-studio-build.mjs');
+const worker=await readFile('dist/sw.js','utf8');
+await writeFile('dist/sw.js',worker.replace(/(const CACHE_NAME = '[^']+)/,'$1-localicons1'));
