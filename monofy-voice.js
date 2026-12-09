@@ -21,7 +21,7 @@
     '<div class="muv-main"><section class="muv-scene" aria-label="Estado da conversa"><div class="muv-orb" aria-hidden="true"><span>'+glyph+'</span><img src="icon/ui-avatar.webp" alt="" width="172" height="172"><i class="muv-reaction" hidden></i></div><h2 id="muv-title">Uí</h2><p class="muv-project"></p><p class="muv-timer" aria-label="Duração da chamada">00:00</p><p class="muv-state" role="status"></p></section></div>'+
     '<section class="muv-details" id="muv-details" hidden aria-label="Opções e transcrição da chamada"><div class="muv-details-head"><strong>Transcrição da chamada</strong><button type="button" data-muv-hide-details>Fechar opções</button></div><div class="muv-view"><section class="muv-log" role="log" aria-label="Transcrição da sessão"></section><aside class="muv-sources" hidden aria-label="Sugestões de fontes" aria-live="polite"><strong>Fontes relacionadas ao tema</strong><div class="muv-search-confirm" hidden><label for="muv-query">Revise os termos antes de buscar no Crossref</label><input id="muv-query" type="search" maxlength="85" autocomplete="off"><button type="button" data-muv-search>Buscar fontes</button></div><p data-muv-sourcehint>Confira o artigo e a pertinência antes de usar.</p><ul></ul></aside></div>'+
     '<div class="muv-tools"><button type="button" data-muv-play hidden>Reproduzir resposta</button><button type="button" data-muv-suggest aria-pressed="false">Fontes: desligadas</button></div>'+
-    '<p class="muv-privacy">O microfone envia as frases nas pausas. O navegador pode processar a voz on-line. No Gemini, apenas o trecho falado é enviado para transcrever. A voz da Uí usa ElevenLabs quando disponível; a alternativa é a voz do dispositivo.</p>'+
+    '<p class="muv-privacy">O microfone envia cada trecho gravado ao Gemini quando você pausa, para reconhecer a fala e responder no mesmo pedido. O Monofy não usa reconhecimento de voz do navegador. A voz da Uí usa Nandinha pela ElevenLabs; a alternativa é a voz local do dispositivo.</p>'+
     '<form class="muv-compose"><label class="muv-sr" for="muv-text">Pergunta por escrito</label><textarea id="muv-text" maxlength="1500" rows="1" placeholder="Escreva se preferir…"></textarea><button type="submit">Enviar</button></form></section>'+
     '<footer class="muv-foot"><div class="muv-call-secondary"><button type="button" data-muv-stop hidden>Interromper a Uí</button></div><div class="muv-actions">'+control('data-muv-mic',icon.mic,'Microfone','aria-pressed="false"')+control('data-muv-audio',icon.mute,'Som','aria-pressed="false" disabled')+control('data-muv-close',icon.hang,'Encerrar','aria-label="Encerrar chamada"')+'</div></footer>';
   document.body.append(dialog);
@@ -325,7 +325,7 @@
         if(!allowed())return;
         if(active&&sampleCount){
           const audioBase64=prepareWav(chunks,sampleCount,context.sampleRate);
-          if(audioBase64){emptyTurns=0;void ask({audioBase64,mimeType:'audio/wav'});return;}
+          if(audioBase64){void ask({audioBase64,mimeType:'audio/wav'});return;}
         }
         if(++emptyTurns>=3){pauseMic('Microfone pausado por silêncio. Toque em Iniciar microfone para retomar.');return;}
         setState('idle','Não captei sua fala. Pode continuar.');refresh();nextTurn(260);
@@ -481,11 +481,11 @@
   detailsButton.onclick=()=>toggleDetails(details.hidden);q('[data-muv-hide-details]').onclick=()=>toggleDetails(false);
   action.onclick=open;closeButton.onclick=close;stop.onclick=interrupt;mic.onclick=toggleMic;play.onclick=()=>{unlockAudio();void showAudio();};miniMic.onclick=toggleMic;miniSkip.onclick=interrupt;
   q('[data-muv-mini]').onclick=minimize;mini.querySelector('[data-muv-expand]').onclick=expand;mini.querySelector('[data-muv-miniend]').onclick=close;
-  mini.querySelector('[data-muv-minimute]').onclick=()=>{unlockAudio();audioPreference=!enabled;setAudio(audioPreference);if(!busy&&!recognition)setState('idle',enabled?'Som ligado para a próxima resposta.':'Som desligado.');refresh();nextTurn();};
+  mini.querySelector('[data-muv-minimute]').onclick=()=>{unlockAudio();audioPreference=!enabled;setAudio(audioPreference);if(!busy&&!recording)setState('idle',enabled?'Som ligado para a próxima resposta.':'Som desligado.');refresh();nextTurn();};
   q('[data-muv-suggest]').onclick=()=>{if(!suggestions){if(!project?.title){setState('idle','Abra um projeto para receber sugestões relacionadas ao tema.');return;}if(!window.confirm('Sugerir pesquisas com base no projeto? A Uí vai propor palavras-chave. Só os termos que você revisar e enviar serão consultados no Crossref.'))return;}suggestions=!suggestions;const button=q('[data-muv-suggest]');button.setAttribute('aria-pressed',String(suggestions));button.textContent=suggestions?'Fontes: ligadas':'Fontes: desligadas';if(!suggestions)clearSources();};
   q('[data-muv-search]').onclick=()=>void researchProposal();
   q('#muv-query').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void researchProposal();}});
-  audioButton.onclick=()=>{unlockAudio();audioPreference=!enabled;setAudio(audioPreference);if(!busy&&!recognition)setState('idle',enabled?'Som ligado para a próxima resposta.':'Som desligado.');refresh();nextTurn();};
+  audioButton.onclick=()=>{unlockAudio();audioPreference=!enabled;setAudio(audioPreference);if(!busy&&!recording)setState('idle',enabled?'Som ligado para a próxima resposta.':'Som desligado.');refresh();nextTurn();};
   input.addEventListener('input',()=>{if(input.value.trim()&&handsFree)pauseMic('Microfone pausado enquanto você digita.');else refresh();});
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();void ask();}});
   form.onsubmit=e=>{e.preventDefault();void ask();};
