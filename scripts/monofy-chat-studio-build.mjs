@@ -78,8 +78,8 @@ code=code.replace("status.textContent=busy?(fullWriting?", "status.textContent=b
 edit("      enabled:()=>useShared(),busy:()=>busy,","      enabled:()=>useShared(),busy:()=>busy,nerd:()=>{setNerd(!nerd);input.focus();},");
 edit("    epoch++;session.turns=[];","    setNerd(false);epoch++;session.turns=[];");
 edit("      else if(job===epoch&&['draft_incomplete'","      else if(job===epoch&&error?.code==='nerd_failed'){\n        add({role:'assistant',text:'Não consegui concluir a pesquisa aprofundada agora. Ative NERD no + e tente novamente.'});\n      }\n      else if(job===epoch&&['draft_incomplete'");
-edit("ex.code=body?.error;","ex.code=body?.error;ex.quotaWindow=body?.quotaWindow;ex.retryAt=body?.retryAt;");
-edit("        add({role:'assistant',text:notice[window.monofyUiLanguage]||notice.en});","        let message=notice[window.monofyUiLanguage]||notice.en;\n        if((window.monofyUiLanguage||'pt-BR')==='pt-BR'){\n          if(error.code==='busy')message='Já há outras solicitações rodando no Monofy. Tente novamente em alguns segundos.';\n          if(error.code==='provider_quota')message='O Gemini limitou as solicitações neste momento. Isso é diferente do limite do Monofy.';\n          if(error.code==='quota'){\n            const when=Number.isFinite(error.retryAt)?new Date(error.retryAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';\n            message=error.quotaWindow==='day'?'O Monofy atingiu o limite diário de IA.'+(when?' Ele volta às '+when+' no seu horário.':' O limite renova na virada do dia UTC.'):error.quotaWindow==='minute'?'O Monofy atingiu o limite deste minuto. Aguarde até o próximo minuto para tentar.':'O Monofy atingiu um limite interno de uso. Não foi um erro do Gemini.';\n          }\n        }\n        add({role:'assistant',text:message});");
+code=code.replace(/^        const notice=\{[^\n]+\};\n(?=        add\(\{role:'assistant',text:notice\[window\.monofyUiLanguage\])/m,'');
+edit("        add({role:'assistant',text:notice[window.monofyUiLanguage]||notice.en});","        const notices={'pt-BR':'O Gemini atingiu o limite do provedor agora. Tente mais tarde.','es':'Gemini alcanzó temporalmente su límite de uso. Inténtalo más tarde.','en':'Gemini reached its provider limit. Try again later.','ja':'Gemini の利用上限に達しました。時間をおいてお試しください。'};\n        add({role:'assistant',text:notices[window.monofyUiLanguage]||notices['pt-BR']});");
 edit("Não consegui gerar o documento completo nesta tentativa. Nenhum roteiro foi entregue no lugar do trabalho. Tente enviar o pedido novamente.","A monografia ainda não ficou pronta. Para retomar o mesmo pedido, mande “novamente”. Se você usou anexos, mantenha-os selecionados.");
 edit("trigger.onclick=()=>window.monofyOpenUiChat(false);","trigger.onclick=()=>{if(!window.monofyToggleStudioChat?.(chat))window.monofyOpenUiChat(false);};");
 await writeFile(f,code);
@@ -91,7 +91,7 @@ page=once(page,"</body>","<dialog id=\"monofy-presentation-notes\">\n    <header
 const scripts=assets.filter(a=>a.endsWith('.js')).map(a=>'<script src="'+a+'?v=3"></script>').join('\n');
 page=page.replace(/<script src="ui-chat\.js/,scripts+'\n<script src="ui-chat.js');
 page=once(page,'</head>','<link rel="stylesheet" href="monofy-chat-studio.css?v=3">\n</head>');
-const version=s=>s.replace(/ui-chat\.js\?v=([^"' ]+)/,'ui-chat.js?v=$1-studio-figures1-nerd1');
+const version=s=>s.replace(/ui-chat\.js\?v=([^"' ]+)/,'ui-chat.js?v=$1-studio-figures1-nerd2-no-caps');
 await writeFile(html,version(page));
 worker=once(worker,"  'index.html',","  'index.html',\n"+assets.map(a=>"  '"+a+"?v=3',").join('\n'));
-await writeFile(sw,version(worker).replace(/(const CACHE_NAME = '[^']+)/,'$1-studio-figures1-nerd1'));
+await writeFile(sw,version(worker).replace(/(const CACHE_NAME = '[^']+)/,'$1-studio-figures1-nerd2-no-caps'));

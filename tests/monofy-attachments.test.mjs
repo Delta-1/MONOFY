@@ -46,7 +46,7 @@ const completeChapters=[
 ];
 let shallowFirst=false;
 
-let admission='accepted',geminiStatus=200,usageRows=null;
+let geminiStatus=200;
 const api=makeUi(env,async (url,options)=>{
  const href=String(url), parsed=new URL(href);
  records.push({href,body:options.body?JSON.parse(options.body):null,method:options.method});
@@ -81,9 +81,6 @@ const api=makeUi(env,async (url,options)=>{
   return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Material de apoio',draft:{title:'Um trabalho',sections:[{heading:'Introdução',text:'Teste [S123] '+(verified?'['+verified+'] ':'')+textWords},{heading:'Referências bibliográficas',text:'Referência inventada'}]}})}]}}]});
  }
  if(parsed.pathname.endsWith('/monofy_app_ai'))return Response.json([{enabled:true,model:'gemini-2.5-flash',key_ciphertext:encrypted}]);
- if(/\/monofy_app_admit_ai(?:_voice)?$/.test(parsed.pathname))return Response.json(admission);
- if(parsed.pathname.endsWith('/monofy_app_ai_usage')&&usageRows)return Response.json(usageRows);
- if(parsed.pathname.endsWith('/monofy_app_ai_leases'))return new Response(null,{status:204});
  throw Error('Unexpected outbound dependency');
 });
 async function call(body,email=env.MONOFY_OWNER_EMAIL,origin=ORIGIN){
@@ -194,22 +191,30 @@ test('ADM retoma tema após erro e aceita pergunta-chave como resposta',()=>{
  assert.equal(r.complete,true);assert.equal(r.question,question);
 });
 
-test('text shares the existing verified-owner allowance and distinguishes the three limits',async()=>{
+test('ADM and eligible members are not blocked by old account or global caps',async()=>{
+ const body={language:'pt-BR',turns:turn('Olá'),researchEnabled:false};
+ records.length=0;
+ for(const email of [env.MONOFY_OWNER_EMAIL,'student@example.org']){
+  for(let i=0;i<42;i++){
+   const r=await call(body,email);
+   assert.equal(r.code,200);
+   assert.equal(r.value.mode,'guide');
+  }
+ }
+ assert.equal(records.filter(x=>x.href.includes('generativelanguage')).length,84);
+ assert(!records.some(x=>/admit_ai|ai_usage|ai_leases/.test(x.href)));
+});
+
+test('a real upstream 429 is still reported, including for the administrator',async()=>{
  const body={language:'pt-BR',turns:turn('Olá'),researchEnabled:false};
  try{
-  for(const type of ['busy','quota']){
-   records.length=0;admission=type;
-   const r=await call(body);
-   assert.equal(r.code,429);assert.equal(r.value.error,type);
-   assert.equal(records.find(x=>x.href.endsWith('/monofy_app_admit_ai_voice')).body.p_owner_email,env.MONOFY_OWNER_EMAIL);
-   assert(!records.some(x=>x.href.includes('generativelanguage')));
+  geminiStatus=429;
+  for(const email of [env.MONOFY_OWNER_EMAIL,'student@example.org']){
+   const r=await call(body,email);
+   assert.equal(r.code,429);
+   assert.equal(r.value.error,'provider_quota');
   }
-  records.length=0;admission='accepted';geminiStatus=429;
-  const r=await call(body,'student@example.org');
-  assert.equal(r.code,429);assert.equal(r.value.error,'provider_quota');
-  assert(!records.some(x=>x.href.endsWith('/monofy_app_admit_ai_voice')));
-  assert(records.some(x=>x.href.endsWith('/monofy_app_admit_ai')));
- }finally{admission='accepted';geminiStatus=200;}
+ }finally{geminiStatus=200;}
 });
 
 test('a vague topic gets one focus question; the reply starts complete writing',async()=>{
@@ -298,18 +303,3 @@ test('“novamente” after a failed ADM monograph keeps the original topic',()=
  assert.equal(selectGeneration({},{turns},{admin:false}).complete,false);
 });
 
-test('internal daily and minute limits have different retry times; no request reaches Gemini',async()=>{
- admission='quota';
- try{
-  records.length=0;
-  usageRows=[{subject:'all',kind:'min',used:10}];
-  const minute=await call({turns:turn('Vamos falar de cerâmica')});
-  assert.equal(minute.value.quotaWindow,'minute');
-  assert.ok(Number(minute.headers['Retry-After'])<=60);
-  usageRows=[{subject:'all',kind:'min',used:10},{subject:'all',kind:'day',used:80}];
-  const day=await call({turns:turn('Vamos falar de cerâmica')});
-  assert.equal(day.value.quotaWindow,'day');
-  assert.ok(day.value.retryAt>Date.now());
-  assert.equal(records.some(r=>r.href.includes('generativelanguage')),false);
- }finally{admission='accepted';usageRows=null;}
-});

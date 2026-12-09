@@ -1,4 +1,3 @@
-import {randomUUID} from 'node:crypto';
 import {readConfig,session,sameOrigin,prepare,asJson,goodModel,validApiKey,decryptKey,makeDb,readProvider} from '../server/monofy-control.mjs';
 import {planResearch,relevantWorks,stripChatCitations} from '../server/monofy-academic-relevance.mjs';
 import {runNerd} from '../server/monofy-nerd.mjs';
@@ -55,7 +54,7 @@ export function selectGeneration(body,input,user){
   let contextualFailure=false;
   while(i>0){
    const item=earlier[i-1];
-   if(item.role==='assistant'&&/^(?:Não consegui gerar o documento completo|A monografia ainda não ficou pronta|A Uí está ocupada ou atingiu o limite|O Monofy atingiu|Já há outras solicitações|O Gemini limitou)/i.test(item.text)){contextualFailure=true;i--;continue;}
+   if(item.role==='assistant'&&/^(?:Não consegui gerar o documento completo|A monografia ainda não ficou pronta|A Uí está ocupada ou atingiu o limite|O Monofy atingiu|Já há outras solicitações|O Gemini (?:limitou|atingiu))/i.test(item.text)){contextualFailure=true;i--;continue;}
    if(item.role==='student'&&/^(?:novamente|tente de novo|tente novamente|tenta de novo|de novo|retry|try again|otra vez|intenta de nuevo)[.!?\s]*$/iu.test(item.text)){i--;continue;}
    if(contextualFailure&&item.role==='student')return selectGeneration(body,{...input,turns:earlier.slice(0,i)},user);
    break;
@@ -234,19 +233,14 @@ export function makeUi(env=process.env,fetcher=fetch){
  const presentation=!nerd&&['slides','summary','package'].includes(chatBody.presentation)?chatBody.presentation:null;
   const generation=(presentation||nerd)?{complete:false}:selectGeneration(chatBody,input,user), complete=generation.complete;
   if(generation.needsTheme)return res.status(200).json({text:JSON.stringify({answer:(generation.needsFocus?focusQuestion:draftQuestion)[Object.hasOwn(draftQuestion,body.language)?body.language:'en'],draft:null}),sources:[]});
-  const db=makeDb(c,fetcher),requestId=randomUUID();
-  let lease=false, streaming=false, activeStage='admission';
+  const db=makeDb(c,fetcher);
+  let streaming=false, activeStage='setup';
   const connection=new AbortController();
-  res.once?.('close',()=>connection.abort());
-  const release=async()=>{
-   if(!lease)return;
-   lease=false;
-   await db('monofy_app_ai_leases',{method:'DELETE',query:{request_id:'eq.'+requestId},prefer:'return=minimal'}).catch(()=>{});
-  };
+  const close=()=>connection.abort();
+  res.once?.('close',close);
   const write=event=>{if(!res.destroyed)res.write(JSON.stringify(event)+'\n');};
   const progress=(stage,done,total)=>{activeStage=stage;if(streaming)write({type:'progress',stage,done,total});};
-  const finish=async(status,payload)=>{
-   await release();
+  const finish=(status,payload)=>{
    if(connection.signal.aborted)return;
    if(!streaming)return res.status(status).json(payload);
    write({type:'result',status,payload});res.end();
@@ -256,25 +250,8 @@ export function makeUi(env=process.env,fetcher=fetch){
    if(!settings?.enabled||!goodModel(settings.model))return res.status(503).json({error:'disabled'});
    const key=decryptKey(c,settings.key_ciphertext);
    if(!validApiKey(key))return res.status(503).json({error:'setup'});
-   // Text and voice share one ledger. Use the same existing owner allowance
-   // in both channels, only for the verified server-side owner.
-   const owner=user.admin===true&&user.email===c.owner;
-   const admit=await db(owner?'rpc/monofy_app_admit_ai_voice':'rpc/monofy_app_admit_ai',{method:'POST',body:{p_subject:user.subject,p_request:requestId,...(owner?{p_owner_email:c.owner}:{})}});
-   if(admit!=='accepted'){
-    if(admit!=='busy'&&admit!=='quota'){console.warn('monofy.text admission_unavailable');return res.status(503).json({error:'unavailable'});}
-    console.info(admit==='busy'?'monofy.text admission_busy':'monofy.text admission_quota');
-    if(admit==='busy'){res.setHeader('Retry-After','8');return res.status(429).json({error:'busy'});}
-    const now=Date.now(), day=Math.floor(now/86400000)*86400000,minute=Math.floor(now/60000)*60000;
-    const rows=await db('monofy_app_ai_usage',{query:{select:'kind,bucket,subject,used',subject:'in.(all,'+user.subject+')',bucket:'in.('+new Date(day).toISOString()+','+new Date(minute).toISOString()+')',limit:4}}).catch(()=>null);
-    const daily=Array.isArray(rows)&&rows.some(r=>r.kind==='day'&&r.used>=(r.subject==='all'?80:owner?40:12));
-    const short=Array.isArray(rows)&&rows.some(r=>r.kind==='min'&&r.used>=(r.subject==='all'?10:3));
-    const retryAt=daily?day+86400000:short?minute+60000:null;
-    if(retryAt)res.setHeader('Retry-After',String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))));
-    console.info(daily?'monofy.text quota_daily':short?'monofy.text quota_minute':'monofy.text quota_window_unknown');
-    return res.status(429).json({error:'quota',quotaWindow:daily?'day':short?'minute':null,retryAt});
-   }
-   lease=true;
-   if(user.admin||nerd)await db('monofy_app_ai_leases',{method:'PATCH',query:{request_id:'eq.'+requestId},body:{expires_at:new Date(Date.now()+(user.admin?300000:90000)).toISOString()},prefer:'return=minimal'});
+   // No app-level request quota or shared occupancy gate. The guide is free
+   // during the current pilot; purchase/credit policy is independent of this route.
    if(chatBody.progress===true&&typeof res.write==='function'){
     res.status(200);res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
     res.setHeader('X-Accel-Buffering','no');streaming=true;
@@ -355,7 +332,7 @@ export function makeUi(env=process.env,fetcher=fetch){
    const sources=found.filter(x=>plan.explicit||cited.has(x.id)).map(({abstract,...record})=>({...record,hasAbstract:!!abstract,cited:draftIds.has(record.id)}));
    return finish(200,{text:JSON.stringify({answer:parsed.answer,...(parsed.messages?{messages:parsed.messages}:{}),draft:parsed.draft}),sources,mode:complete?'complete':'guide'});
   }catch{return finish(503,{error:'unavailable'});}
-  finally{await release();}
+  finally{res.off?.('close',close);}
  };
 }
 export default makeUi();
