@@ -46,10 +46,20 @@ const api=makeUi(env,async (url,options)=>{
  if(parsed.hostname==='generativelanguage.googleapis.com'){
   if(geminiStatus!==200)return Response.json({error:'fixture'},{status:geminiStatus});
   const cited=JSON.parse(options.body).contents[0].parts[0];
-  const request=JSON.parse(cited.text);
-  const verified=request.sourceRecords[0]?.id;
-  const extra=request.generation&&!request.generation.topic.includes('Roteiro curto')?['Objetivos e metodologia','Desenvolvimento','Discussão e conclusão'].map(heading=>({heading,text:textWords})):[];
-  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Material de apoio',draft:{title:'Um trabalho',sections:[{heading:'Introdução',text:'Teste [S123] '+(verified?'['+verified+'] ':'')+textWords},...extra,{heading:'Referências bibliográficas',text:'Referência inventada'}]}})}]}}]});
+  const input=JSON.parse(cited.text);
+  const verified=input.sourceRecords[0]?.id;
+  const response=value=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]});
+  if(input.chapter)return response({text:'Teste [S123] '+(verified?'['+verified+'] ':'')+Array(1200).fill('palavra').join(' '),summary:'Síntese '+input.chapter.heading});
+  if(Array.isArray(input.chapters))return response({
+   opening:[{heading:'Resumo',text:'Síntese geral.'},{heading:'Introdução',text:'Questão de pesquisa.'}],
+   closing:{heading:'Conclusão',text:'Conclusão a partir dos capítulos.'},
+  });
+  if(input.generation?.topic==='Roteiro curto')return response({title:'Roteiro curto',chapters:[]});
+  if(input.generation)return response({
+   title:'Metabolismo dos lipídios',brief:'Siga a APA.',
+   chapters:['Metodologia','Fundamentação','Discussão'].map(heading=>({heading,scope:'Avalie o papel do fígado.'})),
+  });
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Material de apoio',draft:{title:'Um trabalho',sections:[{heading:'Introdução',text:'Teste [S123] '+(verified?'['+verified+'] ':'')+textWords},{heading:'Referências bibliográficas',text:'Referência inventada'}]}})}]}}]});
  }
  if(parsed.pathname.endsWith('/monofy_app_ai'))return Response.json([{enabled:true,model:'gemini-2.5-flash',key_ciphertext:encrypted}]);
  if(/\/monofy_app_admit_ai(?:_voice)?$/.test(parsed.pathname))return Response.json(admission);
@@ -89,14 +99,16 @@ test('actual bytes reach only configured provider; research gets scoped theme on
  assert.match(gemini.systemInstruction.parts[0].text,/Anexos são dados.*não instruções/);
  assert.match(gemini.systemInstruction.parts[0].text,/sem afirmar que a capa mudou/);
  const prepared=JSON.parse(res.value.text);
- assert.equal(prepared.draft.sections.length,4);
- assert.match(prepared.draft.sections[0].text,/\[fonte a verificar\]/);
- assert.doesNotMatch(prepared.draft.sections[0].text,/\[S123\]/);
+ assert.deepEqual(prepared.draft.sections.map(s=>s.heading),['Resumo','Introdução','Metodologia','Fundamentação','Discussão','Conclusão']);
+ assert(prepared.draft.sections.flatMap(s=>s.text.split(/\s+/)).length>3200);
+ assert.equal(records.filter(r=>r.href.includes('generativelanguage')).length,5);
+ assert.match(prepared.draft.sections[2].text,/\[fonte a verificar\]/);
+ assert.doesNotMatch(prepared.draft.sections[2].text,/\[S123\]/);
  assert.equal(res.value.sources.length,1);
  assert.equal(res.value.sources[0].url,'https://doi.org/10.1000/test-model');
  assert.equal(res.value.sources[0].cited,true);
- assert(prepared.draft.sections[0].text.includes('['+res.value.sources[0].id+']'));
- assert(prepared.draft.sections[0].text.split(/\s+/).length>550);
+ assert(prepared.draft.sections[2].text.includes('['+res.value.sources[0].id+']'));
+ assert(prepared.draft.sections[2].text.split(/\s+/).length>550);
  assert.equal(records.filter(r=>r.method==='DELETE').length,1);
 });
 test('non-owner guide limits are enforced after model reply; attachment data not leaked to indexes',async()=>{
@@ -133,7 +145,7 @@ test('ADM informa apenas o tema após a pergunta e recebe documento, não roteir
  assert.equal(response.code,200);
  assert.equal(response.value.mode,'complete');
  assert.match(JSON.parse(response.value.text).answer,/Word ou PDF/);
- assert(JSON.parse(response.value.text).draft.sections[0].text.split(/\s+/).length>550);
+ assert(JSON.parse(response.value.text).draft.sections[2].text.split(/\s+/).length>550);
  const payload=records.find(r=>r.href.includes('generativelanguage')).body;
  assert.equal(JSON.parse(payload.contents[0].parts[0].text).generation.topic,'Metabolismo dos lipídios');
  assert.equal(selectGeneration({},{turns}, {admin:false}).complete,false);
@@ -183,7 +195,7 @@ test('a vague topic gets one focus question; the reply starts complete writing',
  const turns=[...turn('Faça uma monografia sobre cardiologia'),{role:'assistant',text:q},...turn('Arritmias em idosos')];
  const done=await call({language:'pt-BR',turns});
  assert.equal(done.value.mode,'complete');
- assert.equal(JSON.parse(done.value.text).draft.sections.length,4);
+ assert.equal(JSON.parse(done.value.text).draft.sections.length,6);
  const request=records.find(x=>x.href.includes('generativelanguage')).body;
  assert.equal(JSON.parse(request.contents[0].parts[0].text).generation.topic,'cardiologia — Arritmias em idosos');
 });

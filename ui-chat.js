@@ -127,14 +127,14 @@
     research.hidden=false;
   }
   function result(answer){
-    const raw=cap(answer,100000);
+    const raw=typeof answer==='string'?answer.trim():'';
     const trimmed=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
     let obj;
     try{obj=JSON.parse(trimmed);}catch{return {answer:trimmed.startsWith('{')?'O rascunho chegou incompleto. Peça uma versão mais curta ou monte uma estrutura sem IA.':raw,draft:null};}
     const response=cap(obj?.answer,6500)||'Veja a estrutura abaixo e revise o que ainda falta.';
     const title=cap(obj?.draft?.title,120).replace(/[<>"'&]/g,' ').replace(/\s+/g,' ').trim();
-    const sections=(Array.isArray(obj?.draft?.sections)?obj.draft.sections:[]).slice(0,15)
-      .map(s=>({heading:cap(s?.heading,100),text:cap(s?.text,12000)})).filter(s=>s.heading&&s.text);
+    const sections=(Array.isArray(obj?.draft?.sections)?obj.draft.sections:[])
+      .map(s=>({heading:cap(s?.heading,100),text:typeof s?.text==='string'?s.text.trim():''})).filter(s=>s.heading&&s.text);
     const figures=(Array.isArray(obj?.draft?.figures)?obj.draft.figures:[]).slice(0,2).map(f=>({title:cap(f?.title,100),caption:cap(f?.caption,250),labels:(Array.isArray(f?.labels)?f.labels:[]).slice(0,5).map(l=>cap(l,65)).filter(Boolean)})).filter(f=>f.title&&f.labels.length>=2);
     return {answer:response,draft:title&&sections.length?{title,sections,figures}:null};
   }
@@ -154,8 +154,8 @@
     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#172b4d';ctx.font='bold 28px Arial';ctx.textAlign='center';ctx.fillText(f.title,500,52,940);
     ctx.font='23px Arial';f.labels.forEach((label,i)=>{const y=85+i*95;ctx.fillStyle='#eaf2ff';ctx.fillRect(65,y,870,70);ctx.strokeStyle='#5676a9';ctx.strokeRect(65,y,870,70);ctx.fillStyle='#172b4d';ctx.fillText(label,500,y+43,830);});ctx.font='18px Arial';ctx.fillText('Esquema conceitual gerado por IA · revise a exatidão',500,canvas.height-18,930);return canvas.toDataURL('image/png');
   }
-  function openDraft(draft,button){
-    if(!draft||button.disabled)return;
+  function openDraft(draft,button,collab=false){
+    if(!draft||button.disabled||busy||(!returnHome&&activeProjectKey()!==key))return;
     if(typeof saveDocumentToHistory!=='function'||typeof applyDocumentState!=='function')return;
     button.disabled=true;
     try {
@@ -173,7 +173,7 @@
         if(current){
           const updated={...current,sections,references:[],title:draft.title||current.title};
           const next=state.history.map(x=>x.id===currentId?updated:x);
-          localStorage.setItem('monografia_history',JSON.stringify(next));state.history=next;draft.id=currentId;persist();applyDocumentState(updated);close(true);return;
+          localStorage.setItem('monografia_history',JSON.stringify(next));state.history=next;draft.id=currentId;persist();applyDocumentState(updated);finishDraft(collab);return;
         }
         // The existing save routine takes a cover and slides from the visible editor.
         // Clear both first; the new draft does not borrow another project's metadata.
@@ -198,9 +198,16 @@
       applyDocumentState(entry);
       const projectKey=String(window.monofyUiContextKey?.()||draft.id);const linked=structuredClone(session);sessions.set(projectKey,linked);persist(projectKey,linked);
       if(typeof switchTab==='function')switchTab('generator');
-      close(true);
+      finishDraft(collab);
     }catch(_){status.textContent='Não foi possível abrir o rascunho. A prévia continua aqui.';}
     finally{button.disabled=false;}
+  }
+  function finishDraft(collab){
+    close(true);
+    if(collab){
+      window.monofyOpenUiChat(false);
+      window.monofyShowStudioChat?.(chat);
+    }
   }
   function draw(turn,append=true){
     const a=node('article',null,'muc-msg '+(turn.role==='student'?'muc-student':'muc-assistant'));
@@ -208,12 +215,8 @@
     if(turn.draft){
       const card=node('div',null,'muc-draft');
       card.append(node('span',turn.manual?'MODELO EDITÁVEL':'RASCUNHO GERADO','muc-stripe'),node('h3',turn.draft.title),node('p',turn.draft.sections.length+' seções · Confira o conteúdo e as fontes antes de entregar.'));
-      const details=node('details',null,'muc-preview');
-      details.append(node('summary','Ver prévia do trabalho'));
-      for(const s of turn.draft.sections){details.append(node('h4',s.heading),node('p',s.text));}
-      for(const f of turn.draft.figures||[]){const img=node('img');img.src=figureImage(f);img.alt=f.title;img.style.maxWidth='100%';img.style.height='auto';details.append(img,node('p',f.caption||'Esquema conceitual gerado por IA.'));}
       const actions=node('div',null,'muc-draft-actions');
-      const button=node('button','Abrir no editor','muc-edit');button.type='button';button.onclick=()=>openDraft(turn.draft,button);
+      const button=node('button','Abrir no editor','muc-edit');button.type='button';button.onclick=()=>openDraft(turn.draft,button,true);
       actions.append(button);
       if(window.monofyUiExport){
         const context=key!=='home'?state.history.find(x=>x.id===key):null;
@@ -233,7 +236,7 @@
           actions.append(download);
         }
       }
-      card.append(details,actions);
+      card.appendChild(actions);
       a.append(card);
     }
     log.append(a);
@@ -269,6 +272,7 @@
   async function ask(){
     const message=cap(input.value,3500);
     if(busy||!message)return;
+    if(!returnHome&&activeProjectKey()!==key){close(true);window.monofyOpenUiChat();window.monofyShowStudioChat?.(chat);return;}
     const writing=/(?:\b(?:escrev\w*|revis\w*|rascunh\w*|estrutur\w*|model\w*|monografia|desenvolv\w*|corrig\w*|redig\w*|redact\w*|resum\w*|write|review|draft|outline|revise|edit|summary)\b|構成|書き|下書き|修正)/iu;
     if(writing.test(message))window.monofyStartCollabPreview?.(chat);
     const ctx=editorContext();
@@ -332,7 +336,7 @@
   trigger.onclick=()=>window.monofyOpenUiChat(false);
   trigger.title='Conversar com a Uí';trigger.setAttribute('aria-label','Conversar com a Uí');
   document.documentElement.classList.add('monofy-ui-unified');
-  q('[data-muc-close]').onclick=()=>close();
+  q('[data-muc-close]').onclick=()=>{if(!window.monofyMinimizeStudioChat?.(chat))close();};
   q('[data-muc-reset]').onclick=reset;
   q('[data-muc-template]').onclick=()=>{if(!busy)manual();};
   settings.onclick=()=>{close(true);window.hubOpenEditor?.();if(typeof switchTab==='function')switchTab('settings');};
@@ -343,8 +347,8 @@
   };
   form.onsubmit=e=>{e.preventDefault();void ask();};
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
-  chat.addEventListener('cancel',e=>{e.preventDefault();close();});
-  chat.addEventListener('close',()=>{if($('monofy-research')?.hidden!==false&&opener?.isConnected)opener.focus({preventScroll:true});});
+  chat.addEventListener('cancel',e=>{e.preventDefault();if(!window.monofyMinimizeStudioChat?.(chat))close();});
+  chat.addEventListener('close',()=>{if(!chat.open&&$('monofy-research')?.hidden!==false&&opener?.isConnected)opener.focus({preventScroll:true});});
   window.visualViewport?.addEventListener('resize',viewport);
   window.visualViewport?.addEventListener('scroll',viewport);
   window.addEventListener('resize',viewport);

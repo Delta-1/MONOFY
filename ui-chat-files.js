@@ -24,7 +24,7 @@
     const margins=[pt(3),pt(2),pt(2),pt(3)];
     const front=coverKeys.map(key=>clean(cover[key],220)).filter(Boolean);
     return {title:clean(draft.title,120)||'Monografia',front,logo:dataBytes(opts.logo)?opts.logo:null,width,height,margins,fontSize,spacing,normName:clean(norm.fonte,60)||'Times New Roman',
-      sections:draft.sections.slice(0,16).map(s=>({heading:clean(s.heading,100),lines:clean(s.text,12000).split(/\n+/).filter(Boolean)})),
+      sections:draft.sections.map(s=>({heading:clean(s.heading,100),lines:String(s.text||'').trim().split(/\n+/).filter(Boolean)})),
       figures:(draft.figures||[]).slice(0,2).map(f=>({title:clean(f.title,100),caption:clean(f.caption,250)||'Esquema conceitual gerado por IA.',image:opts.figureImage?.(f)})),
       watermark:!opts.admin&&!opts.watermarkRemoved};
   }

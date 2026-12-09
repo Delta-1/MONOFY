@@ -24,7 +24,7 @@ const format=[
   "        const old=oldReferences.split('\\n').filter(line=>{const id=line.match(/^\\[(S\\d+)\\]/)?.[1];return id&&used.has(id)&&!cited.some(s=>s.id===id);});",
   "        const refs=[...old,newRefs].filter(Boolean).join('\\n');",
   "        const body=doc.draft.sections.filter(s=>!/^(?:referências bibliográficas|references|referencias bibliográficas|参考文献)$/i.test(s.heading||''));",
-  "        doc.draft.sections=[...body.slice(0,14),{heading:'Referências bibliográficas',text:refs||'[Nenhuma fonte localizada foi citada; revise e complete as referências.]'}];",
+  "        doc.draft.sections=[...body,{heading:'Referências bibliográficas',text:refs||'[Nenhuma fonte localizada foi citada; revise e complete as referências.]'}];",
   "      }",
   "      return JSON.stringify(doc);",
   "    }catch{return payload.text;}",
