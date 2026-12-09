@@ -46,7 +46,7 @@ const completeChapters=[
 ];
 let shallowFirst=false;
 
-let admission='accepted',geminiStatus=200;
+let admission='accepted',geminiStatus=200,usageRows=null;
 const api=makeUi(env,async (url,options)=>{
  const href=String(url), parsed=new URL(href);
  records.push({href,body:options.body?JSON.parse(options.body):null,method:options.method});
@@ -82,6 +82,7 @@ const api=makeUi(env,async (url,options)=>{
  }
  if(parsed.pathname.endsWith('/monofy_app_ai'))return Response.json([{enabled:true,model:'gemini-2.5-flash',key_ciphertext:encrypted}]);
  if(/\/monofy_app_admit_ai(?:_voice)?$/.test(parsed.pathname))return Response.json(admission);
+ if(parsed.pathname.endsWith('/monofy_app_ai_usage')&&usageRows)return Response.json(usageRows);
  if(parsed.pathname.endsWith('/monofy_app_ai_leases'))return new Response(null,{status:204});
  throw Error('Unexpected outbound dependency');
 });
@@ -289,4 +290,26 @@ test('NERD streams a literature search rather than launching the admin monograph
  const calls=records.filter(x=>/crossref|europepmc/.test(x.href));
  assert.equal(calls.length,4);
  for(const x of calls)assert.doesNotMatch(decodeURIComponent(x.href),/PRIVATE|Gere uma monografia/);
+});
+
+test('“novamente” after a failed ADM monograph keeps the original topic',()=>{
+ const turns=[{role:'student',text:'Quero fazer uma monografia sobre resíduos de louça cerâmica.'},{role:'assistant',text:'Não consegui gerar o documento completo nesta tentativa.'},{role:'student',text:'Novamente'},{role:'assistant',text:'O Monofy atingiu o limite deste minuto.'},{role:'student',text:'Novamente'}];
+ assert.equal(selectGeneration({},{turns},{admin:true}).topic,'resíduos de louça cerâmica');
+ assert.equal(selectGeneration({},{turns},{admin:false}).complete,false);
+});
+
+test('internal daily and minute limits have different retry times; no request reaches Gemini',async()=>{
+ admission='quota';
+ try{
+  records.length=0;
+  usageRows=[{subject:'all',kind:'min',used:10}];
+  const minute=await call({turns:turn('Vamos falar de cerâmica')});
+  assert.equal(minute.value.quotaWindow,'minute');
+  assert.ok(Number(minute.headers['Retry-After'])<=60);
+  usageRows=[{subject:'all',kind:'min',used:10},{subject:'all',kind:'day',used:80}];
+  const day=await call({turns:turn('Vamos falar de cerâmica')});
+  assert.equal(day.value.quotaWindow,'day');
+  assert.ok(day.value.retryAt>Date.now());
+  assert.equal(records.some(r=>r.href.includes('generativelanguage')),false);
+ }finally{admission='accepted';usageRows=null;}
 });

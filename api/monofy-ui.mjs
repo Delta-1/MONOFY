@@ -49,6 +49,18 @@ export function selectGeneration(body,input,user){
  const mode=user?.admin===true;
  const last=input?.turns?.at(-1)?.text||'';
  const prev=input?.turns?.at(-2);
+ if(mode&&/^(?:novamente|tente de novo|tente novamente|tenta de novo|de novo|retry|try again|otra vez|intenta de nuevo)[.!?\s]*$/iu.test(last)){
+  const earlier=input.turns.slice(0,-1);
+  let i=earlier.length;
+  let contextualFailure=false;
+  while(i>0){
+   const item=earlier[i-1];
+   if(item.role==='assistant'&&/^(?:Não consegui gerar o documento completo|A monografia ainda não ficou pronta|A Uí está ocupada ou atingiu o limite|O Monofy atingiu|Já há outras solicitações|O Gemini limitou)/i.test(item.text)){contextualFailure=true;i--;continue;}
+   if(item.role==='student'&&/^(?:novamente|tente de novo|tente novamente|tenta de novo|de novo|retry|try again|otra vez|intenta de nuevo)[.!?\s]*$/iu.test(item.text)){i--;continue;}
+   if(contextualFailure&&item.role==='student')return selectGeneration(body,{...input,turns:earlier.slice(0,i)},user);
+   break;
+  }
+ }
  const themePrompt=t=>t?.role==='assistant'&&[...Object.values(draftQuestion),...Object.values(focusQuestion)].includes(t.text);
  const before=input?.turns?.slice(-4,-1)||[];
  const retrying=themePrompt(before[0])&&before[1]?.role==='student'&&before[1].text===last&&before[2]?.role==='assistant'&&/tente|aguarde|try again|intenta/i.test(before[2].text);
@@ -223,7 +235,7 @@ export function makeUi(env=process.env,fetcher=fetch){
   const generation=(presentation||nerd)?{complete:false}:selectGeneration(chatBody,input,user), complete=generation.complete;
   if(generation.needsTheme)return res.status(200).json({text:JSON.stringify({answer:(generation.needsFocus?focusQuestion:draftQuestion)[Object.hasOwn(draftQuestion,body.language)?body.language:'en'],draft:null}),sources:[]});
   const db=makeDb(c,fetcher),requestId=randomUUID();
-  let lease=false, streaming=false;
+  let lease=false, streaming=false, activeStage='admission';
   const connection=new AbortController();
   res.once?.('close',()=>connection.abort());
   const release=async()=>{
@@ -232,7 +244,7 @@ export function makeUi(env=process.env,fetcher=fetch){
    await db('monofy_app_ai_leases',{method:'DELETE',query:{request_id:'eq.'+requestId},prefer:'return=minimal'}).catch(()=>{});
   };
   const write=event=>{if(!res.destroyed)res.write(JSON.stringify(event)+'\n');};
-  const progress=(stage,done,total)=>{if(streaming)write({type:'progress',stage,done,total});};
+  const progress=(stage,done,total)=>{activeStage=stage;if(streaming)write({type:'progress',stage,done,total});};
   const finish=async(status,payload)=>{
    await release();
    if(connection.signal.aborted)return;
@@ -251,11 +263,18 @@ export function makeUi(env=process.env,fetcher=fetch){
    if(admit!=='accepted'){
     if(admit!=='busy'&&admit!=='quota'){console.warn('monofy.text admission_unavailable');return res.status(503).json({error:'unavailable'});}
     console.info(admit==='busy'?'monofy.text admission_busy':'monofy.text admission_quota');
-    res.setHeader('Retry-After',admit==='busy'?'8':'45');
-    return res.status(429).json({error:admit});
+    if(admit==='busy'){res.setHeader('Retry-After','8');return res.status(429).json({error:'busy'});}
+    const now=Date.now(), day=Math.floor(now/86400000)*86400000,minute=Math.floor(now/60000)*60000;
+    const rows=await db('monofy_app_ai_usage',{query:{select:'kind,bucket,subject,used',subject:'in.(all,'+user.subject+')',bucket:'in.('+new Date(day).toISOString()+','+new Date(minute).toISOString()+')',limit:4}}).catch(()=>null);
+    const daily=Array.isArray(rows)&&rows.some(r=>r.kind==='day'&&r.used>=(r.subject==='all'?80:owner?40:12));
+    const short=Array.isArray(rows)&&rows.some(r=>r.kind==='min'&&r.used>=(r.subject==='all'?10:3));
+    const retryAt=daily?day+86400000:short?minute+60000:null;
+    if(retryAt)res.setHeader('Retry-After',String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))));
+    console.info(daily?'monofy.text quota_daily':short?'monofy.text quota_minute':'monofy.text quota_window_unknown');
+    return res.status(429).json({error:'quota',quotaWindow:daily?'day':short?'minute':null,retryAt});
    }
    lease=true;
-   if(user.admin)await db('monofy_app_ai_leases',{method:'PATCH',query:{request_id:'eq.'+requestId},body:{expires_at:new Date(Date.now()+300000).toISOString()},prefer:'return=minimal'});
+   if(user.admin||nerd)await db('monofy_app_ai_leases',{method:'PATCH',query:{request_id:'eq.'+requestId},body:{expires_at:new Date(Date.now()+(user.admin?300000:90000)).toISOString()},prefer:'return=minimal'});
    if(chatBody.progress===true&&typeof res.write==='function'){
     res.status(200);res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
     res.setHeader('X-Accel-Buffering','no');streaming=true;
@@ -317,6 +336,7 @@ export function makeUi(env=process.env,fetcher=fetch){
       : await generate(instr,payload,{tokens:user.admin?12000:1800,withAttachments:true});
    }catch(error){
     if(error.status===429){console.info('monofy.text gemini_quota');if(!streaming)res.setHeader('Retry-After','45');return finish(429,{error:'provider_quota'});}
+    if(!connection.signal.aborted)console.warn('monofy.text generation_failed',activeStage,error.status||error.name||'Error');
     return finish(502,{error:nerd?'nerd_failed':complete?'draft_incomplete':error.status?'provider':'incomplete'});
    }
    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return finish(502,{error:'incomplete'});
