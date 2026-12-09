@@ -93,7 +93,13 @@ async function makeAudio(settings,text,reaction,fetcher,signal,onChunk=null){
  const tag=isDialogue?expressiveTags[reaction]:'';const input=tag?tag+' '+plain:plain;
  const body=isDialogue?{model_id:settings.model,inputs:[{text:input,voice_id:VOICE}]}:{model_id:settings.model,text:input};
  const r=await fetcher(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Accept:'audio/mpeg','xi-api-key':settings.apiKey},body:JSON.stringify(body),signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])});
- if(!r.ok){try{await r.body?.cancel();}catch{}return {audio:null,reason:classifyAudioStatus(r.status)};}
+ if(!r.ok){
+  try{await r.body?.cancel();}catch{}
+  // Only retry when the streaming route explicitly rejects the request before any synthesis.
+  // No retries for credentials, quota, temporary failures, cancellation or partial audio.
+  if(onChunk&&!signal.aborted&&[400,404,405,415,422].includes(r.status))return makeAudio(settings,text,reaction,fetcher,signal);
+  return {audio:null,reason:classifyAudioStatus(r.status)};
+ }
  if(!/^(?:audio\/(?:mpeg|mp3)|application\/octet-stream)(?:\s*;|$)/i.test(r.headers.get('Content-Type')||'')||!r.body)return {audio:null,reason:'format'};
  const reader=r.body.getReader(),chunks=[];let total=0,headerChecked=false;
  const header=b=>(b[0]===73&&b[1]===68&&b[2]===51)||(b[0]===255&&(b[1]&224)===224);
