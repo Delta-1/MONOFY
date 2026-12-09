@@ -1,3 +1,4 @@
+import {paymentConfig, demoOffer} from '../server/monofy-payments.mjs';
 import * as oidc from 'openid-client';
 import {identity,ISSUER,cookieValue,seal} from '../server/account-security.mjs';
 import {readConfig,readCookie,session,makeDb,readProvider,allowed,sameOrigin,prepare,SESSION,FLOW,TTL} from '../server/monofy-control.mjs';
@@ -21,7 +22,8 @@ export default async function handler(req,res){
    const key=c.aiReady?await readProvider(db).catch(()=>null):null;
    const row=user.admin?null:(await db('monofy_app_users',{query:{subject:'eq.'+user.subject,select:'credits',limit:1}}).catch(()=>[]))?.[0];
    await db('monofy_app_users',{method:'PATCH',query:{subject:'eq.'+user.subject},body:{last_seen_at:new Date().toISOString()},prefer:'return=minimal'}).catch(()=>{});
-   return res.status(200).json({signedIn:true,admin:user.admin,displayName:user.displayName,scope:user.subject,credits:user.admin?null:(Number.isSafeInteger(row?.credits)?row.credits:null),unlimitedCredits:user.admin,creditPurchasesEnabled:false,sharedAi:!!(key?.enabled&&key.key_ciphertext)});
+   const cfg=paymentConfig(process.env);
+   return res.status(200).json({creditOffer:!user.admin&&cfg?{amount:cfg.amount,credits:cfg.credits,cost:cfg.cost,demo:false}:demoOffer,signedIn:true,admin:user.admin,displayName:user.displayName,scope:user.subject,credits:user.admin?null:(Number.isSafeInteger(row?.credits)?row.credits:null),unlimitedCredits:user.admin,creditPurchasesEnabled:!user.admin&&Boolean(cfg),sharedAi:!!(key?.enabled&&key.key_ciphertext)});
   }
   if(action==='login'&&req.method==='GET'){
    const verifier=oidc.randomPKCECodeVerifier(), state=oidc.randomState(), nonce=oidc.randomNonce();

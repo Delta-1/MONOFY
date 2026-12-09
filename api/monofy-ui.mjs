@@ -1,5 +1,6 @@
 import {readConfig,session,sameOrigin,prepare,asJson,goodModel,validApiKey,decryptKey,makeDb,readProvider} from '../server/monofy-control.mjs';
 import {planResearch,relevantWorks,stripChatCitations} from '../server/monofy-academic-relevance.mjs';
+import {paymentConfig,rpc,uuid} from '../server/monofy-payments.mjs';
 import {runNerd} from '../server/monofy-nerd.mjs';
 import {prepareAttachments,attachmentParts,MAX_BODY_BYTES} from '../server/monofy-attachments.mjs';
 const languages={'pt-BR':'português brasileiro',es:'español',en:'English',ja:'日本語'};
@@ -231,10 +232,14 @@ export function makeUi(env=process.env,fetcher=fetch){
   if(nerd&&reference.files.length)return res.status(400).json({error:'nerd_attachments'});
   const figureBank=(Array.isArray(chatBody.presentationFigures)?chatBody.presentationFigures:[]).slice(0,5).map(f=>supportFigure(f));
  const presentation=!nerd&&['slides','summary','package'].includes(chatBody.presentation)?chatBody.presentation:null;
-  const generation=(presentation||nerd)?{complete:false}:selectGeneration(chatBody,input,user), complete=generation.complete;
+  const pci=paymentConfig(env), paid=!user.admin&&chatBody.paidGeneration!==undefined&&!presentation&&!nerd;
+  if(paid&&(!pci||!uuid(chatBody.paidGeneration?.id)))return res.status(pci?400:503).json({error:pci?'paid_confirmation':'payments_disabled'});
+  if(paid&&chatBody.paidGeneration.cost!==pci.cost)return res.status(409).json({error:'offer_changed'});
+  if(paid&&!topicField(chatBody.completeTopic))return res.status(400).json({error:'paid_topic'});
+  const generation=(presentation||nerd)?{complete:false}:selectGeneration(chatBody,input,paid?{admin:true}:user), complete=generation.complete;
   if(generation.needsTheme)return res.status(200).json({text:JSON.stringify({answer:(generation.needsFocus?focusQuestion:draftQuestion)[Object.hasOwn(draftQuestion,body.language)?body.language:'en'],draft:null}),sources:[]});
   const db=makeDb(c,fetcher);
-  let streaming=false, activeStage='setup';
+  let streaming=false, activeStage='setup',creditJob=null;
   const connection=new AbortController();
   const close=()=>connection.abort();
   res.once?.('close',close);
@@ -252,6 +257,14 @@ export function makeUi(env=process.env,fetcher=fetch){
    if(!validApiKey(key))return res.status(503).json({error:'setup'});
    // No app-level request quota or shared occupancy gate. The guide is free
    // during the current pilot; purchase/credit policy is independent of this route.
+   if(paid&&complete){
+    const id=chatBody.paidGeneration.id;
+    const r=await rpc(db,'reserve_credit_job',{p_job:id,p_subject:user.subject,p_cost:pci.cost});
+    if(r?.status==='insufficient')return res.status(402).json({error:'credits_insufficient',required:pci.cost,balance:r.credits});
+    if(r?.status==='duplicate')return res.status(409).json({error:'paid_request_duplicate'});
+    if(r?.status!=='reserved')return res.status(503).json({error:'payments_unavailable'});
+    creditJob=id;
+   }
    if(chatBody.progress===true&&typeof res.write==='function'){
     res.status(200);res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
     res.setHeader('X-Accel-Buffering','no');streaming=true;
@@ -330,9 +343,15 @@ export function makeUi(env=process.env,fetcher=fetch){
    else delete parsed.messages;
    parsed.answer=clean(noRaw(rawAnswer),2400)||messages.join('\n\n');
    const sources=found.filter(x=>plan.explicit||cited.has(x.id)).map(({abstract,...record})=>({...record,hasAbstract:!!abstract,cited:draftIds.has(record.id)}));
+   if(creditJob){
+    if(connection.signal.aborted)return;
+    const r=await rpc(db,'settle_credit_job',{p_job:creditJob,p_subject:user.subject,p_success:true});
+    if(r!==true)throw Error('credit_confirmation');
+    creditJob=null;
+   }
    return finish(200,{text:JSON.stringify({answer:parsed.answer,...(parsed.messages?{messages:parsed.messages}:{}),draft:parsed.draft}),sources,mode:complete?'complete':'guide'});
   }catch{return finish(503,{error:'unavailable'});}
-  finally{res.off?.('close',close);}
+  finally{res.off?.('close',close);if(creditJob)await rpc(db,'settle_credit_job',{p_job:creditJob,p_subject:user.subject,p_success:false}).catch(()=>{});}
  };
 }
 export default makeUi();

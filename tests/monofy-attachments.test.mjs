@@ -80,6 +80,8 @@ const api=makeUi(env,async (url,options)=>{
   });
   return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Material de apoio',draft:{title:'Um trabalho',sections:[{heading:'Introdução',text:'Teste [S123] '+(verified?'['+verified+'] ':'')+textWords},{heading:'Referências bibliográficas',text:'Referência inventada'}]}})}]}}]});
  }
+
+ if(parsed.pathname.endsWith('/monofy_reserve_credit_job'))return Response.json({status:'insufficient',credits:0});
  if(parsed.pathname.endsWith('/monofy_app_ai'))return Response.json([{enabled:true,model:'gemini-2.5-flash',key_ciphertext:encrypted}]);
  throw Error('Unexpected outbound dependency');
 });
@@ -303,3 +305,18 @@ test('“novamente” after a failed ADM monograph keeps the original topic',()=
  assert.equal(selectGeneration({},{turns},{admin:false}).complete,false);
 });
 
+
+test('paid monograph checks balance server side while verified ADM remains exempt',async()=>{
+ Object.assign(env,{MONOFY_PAID_ENABLED:'true',MONOFY_HUBCASH_API_KEY:'hc_live_'+ 'x'.repeat(30),MONOFY_HUBCASH_WEBHOOK_SECRET:'whsec_'+ 'x'.repeat(30),MONOFY_HUBCASH_APP_ID:'app_abcdefghij',MONOFY_HUBCASH_ACCOUNT_ID:'acc_abcdefghij',MONOFY_PACKAGE_BRL_CENTS:'1990',MONOFY_PACKAGE_CREDITS:'10',MONOFY_COMPLETE_CREDITS:'10'});
+ const body={language:'pt-BR',completeTopic:'Erosão de solos',turns:turn('Gere uma monografia sobre erosão de solos.'),researchEnabled:false,paidGeneration:{id:'5aca62c3-4a3b-44a7-a259-ba7698f7d5f8',cost:10}};
+ try{
+  records.length=0;
+  const student=await call(body,'student@example.org');
+  assert.equal(student.code,402);assert.equal(student.value.error,'credits_insufficient');
+  assert(!records.some(x=>x.href.includes('generativelanguage')));
+  records.length=0;
+  const admin=await call(body);
+  assert.equal(admin.code,200);assert.equal(admin.value.mode,'complete');
+  assert(!records.some(x=>x.href.includes('credit_job')));
+ }finally{delete env.MONOFY_PAID_ENABLED;}
+});

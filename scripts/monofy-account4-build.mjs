@@ -3,7 +3,7 @@ await cp('monofy-account-ui.js','dist/monofy-account-ui.js');
 const p='dist/index.html', c='dist/ui-chat.js', sw='dist/sw.js';
 const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Ponto de conexão da conta não encontrado: '+a);return s.replace(a,()=>b);};
 let html=await readFile(p,'utf8');
-html=once(html,'</body>','<style>#macc [hidden]{display:none}#macc nav{margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap}#macc nav a{padding:.6rem .85rem;display:inline-block;border-radius:.75rem;background:#6343ce;color:#fff}</style><script src="monofy-account-ui.js?v=4"></script>\n</body>');
+html=once(html,'</body>','<style>#macc [hidden]{display:none}#macc nav{margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap}#macc nav a{padding:.6rem .85rem;display:inline-block;border-radius:.75rem;background:#6343ce;color:#fff}</style><script src="monofy-account-ui.js?v=5"></script>\n</body>');
 html=html.replace(/ui-chat\.js\?v=[^"]+/,'ui-chat.js?v=account11');
 await writeFile(p,html);
 let chat=await readFile(c,'utf8');
@@ -43,5 +43,5 @@ chat=once(chat,'viewport();chat.showModal();fill();refresh();','viewport();chat.
 await writeFile(c,chat);
 let w=await readFile(sw,'utf8');
 w=once(w,"self.addEventListener('fetch', (event) => {","self.addEventListener('fetch', (event) => {\n  if (new URL(event.request.url).pathname.startsWith('/api/')) return;");
-w=w.replace(/ui-chat\.js\?v=[^']+/,'ui-chat.js?v=account11').replace(/(const CACHE_NAME = '[^']+)/,"$1-account11");
-await writeFile(sw,w.replace("'index.html',","'index.html',\n  'monofy-account-ui.js?v=4',"));
+w=w.replace(/ui-chat\.js\?v=[^']+/,'ui-chat.js?v=account11').replace(/(const CACHE_NAME = '[^']+)/,"$1-account11-pagamentos1");
+await writeFile(sw,w.replace("'index.html',","'index.html',\n  'monofy-account-ui.js?v=5',"));
