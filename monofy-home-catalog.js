@@ -40,11 +40,47 @@
     }
     return item;
   }
+  // Rebuild a strictly local, inert subset of the real page; no remote image requests or interactive content.
+  function formattedPage(raw){
+    if(typeof raw!=='string'||!raw.trim())return null;
+    const parsed=document.createElement('template');
+    parsed.innerHTML=raw.slice(0,1650000);
+    const body=el('span','mc-doc-real');
+    const keep=new Set(['P','DIV','SPAN','STRONG','B','EM','I','U','S','SUB','SUP','H1','H2','H3','H4','UL','OL','LI','BLOCKQUOTE','TABLE','THEAD','TBODY','TR','TH','TD','CAPTION','BR','FIGURE','FIGCAPTION']);
+    const skip=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','VIDEO','AUDIO','SVG','MATH','FORM','INPUT','BUTTON','LINK','META','NOSCRIPT','TEMPLATE']);
+    let count=0,chars=550,pictures=0;
+    function copy(source,target,depth){
+      if(depth>10||++count>90)return;
+      if(source.nodeType===3){
+        const value=(source.textContent||'').slice(0,chars);if(value){chars-=value.length;target.append(document.createTextNode(value));}return;
+      }
+      if(source.nodeType!==1||skip.has(source.tagName))return;
+      if(source.tagName==='IMG'){
+        if(pictures>=2)return;
+        const img=image(source.getAttribute('src'),'mc-doc-real-image');
+        if(img){pictures++;target.append(img);}return;
+      }
+      const safe=keep.has(source.tagName)?document.createElement(source.tagName.toLowerCase()):target;
+      if(safe!==target){
+        const orig=source.style;
+        if(/^(left|center|right|justify)$/.test(orig.textAlign))safe.style.textAlign=orig.textAlign;
+        if(/^(bold|[5-9]00)$/.test(orig.fontWeight))safe.style.fontWeight='bold';
+        if(/^(italic|oblique)$/.test(orig.fontStyle))safe.style.fontStyle=orig.fontStyle;
+        if(/^(underline|line-through)$/.test(orig.textDecorationLine))safe.style.textDecorationLine=orig.textDecorationLine;
+        const color=validColor(orig.color)||(/^[\s\d(),.]+$/.test(orig.color.replace(/^rgba?/,'').trim())?orig.color:'');
+        if(color)safe.style.color=color;
+        target.append(safe);
+      }
+      for(const child of source.childNodes){if(count>=90)break;copy(child,safe,depth+1);}
+    }
+    for(const child of parsed.content.childNodes){if(count>=90)break;copy(child,body,0);}
+    return body.textContent.trim()||pictures?body:null;
+  }
   function docPreview(d){
     const fields=d.cover||{}, logo=image(d.logo,'mc-doc-logo');
     const official=[fields.uni,fields.fac,fields.car].map(s=>t(s,140)).filter(Boolean);
     const authors=[fields.stu,fields.prof,fields.city,fields.year].map(s=>t(s,110)).filter(Boolean);
-    const meaningful=d.sections?.find?.(s=>plain(s?.content,60));
+    const meaningful=d.sections?.find?.(s=>/<img\b[^>]*\bsrc\s*=\s*["']data:image\/(?:png|jpe?g|webp);base64,/i.test(s?.content?.slice?.(0,1650000)||'')||plain(s?.content,60));
     if(!(title(d)!=='Sem título'||official.length||authors.length||logo||meaningful))return null;
     const sheet=el('span','mc-doc');
     if(official.length||authors.length||logo){
@@ -57,7 +93,10 @@
       for(const line of authors.slice(0,3))sheet.append(el('span','mc-doc-person',line));
     }else{
       sheet.append(el('strong','mc-doc-title',title(d)));
-      if(meaningful){sheet.append(el('span','mc-doc-section',t(meaningful.title,90)));for(const p of plain(meaningful.content).split(/\n+/).filter(Boolean).slice(0,3))sheet.append(el('span','mc-doc-copy',p));}
+      if(meaningful){
+        sheet.append(el('span','mc-doc-section',t(meaningful.title,90)));
+        const body=formattedPage(meaningful.content);if(body)sheet.append(body);
+      }
     }
     return sheet;
   }

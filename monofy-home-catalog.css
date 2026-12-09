@@ -53,3 +53,12 @@
  .mc-template img{width:min(100%,98px)}
 }
 @media(max-width:430px){#hub-screen .mu-hero>h1{font-size:clamp(2.15rem,10vw,2.85rem)}}
+
+/* Text and in-document figures are compact, faithful previews; no remote image requests. */
+.mc-doc-real{display:block;text-align:left;color:#20202a;font-size:1.65cqw;line-height:1.18;overflow:hidden;overflow-wrap:anywhere}
+.mc-doc-real :is(p,div,ul,ol,blockquote,table,figure){margin:0 0 .48em}
+.mc-doc-real :is(h1,h2,h3,h4){font-size:1.12em;font-weight:700;margin:0 0 .25em}
+.mc-doc-real :is(ul,ol){padding-inline-start:1.15em}
+.mc-doc-real ul{list-style:disc}.mc-doc-real ol{list-style:decimal}
+.mc-doc-real td,.mc-doc-real th{border:.5px solid #d9dce4;padding:.13em}
+.mc-doc-real-image{display:block;max-width:100%;max-height:13cqw;margin:.22em auto;object-fit:contain}
