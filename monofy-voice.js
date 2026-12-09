@@ -76,7 +76,8 @@
         }
       }catch{}
     };
-    ring();ringTimer=setInterval(ring,1490);
+    if(audioContext?.state==='running')ring();else void audioContext?.resume().then(ring).catch(()=>{});
+    ringTimer=setInterval(ring,1490);
   }
   function setAudio(on){
     if(ringBus)ringBus.gain.value=audioPreference?1:0;
@@ -84,7 +85,7 @@
     audioButton.disabled=dialog.dataset.phase!=='connecting'&&!ready&&!canSpeak();
     audioButton.setAttribute('aria-pressed',String(enabled));
     label(audioButton,dialog.dataset.phase==='connecting'?(audioPreference?'Silenciar toque':'Ligar toque'):enabled?'Alto-falante ligado':'Alto-falante desligado');
-    audioButton.setAttribute('aria-label',enabled?(ready?'Silenciar som da Uí':'Silenciar voz do dispositivo'):'Ligar som');
+    audioButton.setAttribute('aria-label',dialog.dataset.phase==='connecting'?(audioPreference?'Silenciar o toque de chamada':'Ligar o toque de chamada'):enabled?(ready?'Silenciar som da Uí':'Silenciar voz do dispositivo'):'Ligar som');
     mini.querySelector('[data-muv-minimute]').textContent=enabled?'Silenciar áudio':'Ligar áudio';mini.querySelector('[data-muv-minimute]').disabled=!ready&&!canSpeak();
     if(!enabled)stopAudio();
   }
