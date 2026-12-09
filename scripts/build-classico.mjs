@@ -11,6 +11,8 @@ const edit=async(file,changes)=>{
 };
 await edit('index.html',[
  ['href="hub.css"','href="hub.css?v=classic-2"'],
+ ['.a4-cover-page { padding: 0 !important; }',
+  'html, body, #app-screen, #main-canvas { width: auto !important; margin: 0 !important; padding: 0 !important; }\n            #print-area { position: static !important; width: auto !important; }\n            #generated-content { display: block !important; }\n            #print-area .a4-page { min-height: 0; padding: 0 !important; transition: none !important; }\n            #generated-content > .a4-page:not(:has(~ .a4-page)) { break-after: auto; }\n            #print-area .a4-cover-page { padding: 0 !important; min-height: calc(var(--page-h) - 2cm - 2px); }'],
  ['id="hub-screen" class=','id="hub-screen" role="region" aria-label="Início do Monofy" tabindex="0" class='],
  ['https://unpkg.com/lucide@latest','vendor/lucide-1.89.0.js'],
  ['https://unpkg.com/docx@9.7.1/dist/index.umd.cjs','vendor/docx-9.7.1.js'],

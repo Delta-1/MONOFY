@@ -175,7 +175,7 @@
         const id='doc-ui-'+crypto.randomUUID();
         const paragraphs=text=>text.split(/\n+/).filter(Boolean).map(p=>'<p>'+escape(p)+'</p>').join('');
         const sections=draft.sections.map(s=>({
-          id:'sec-ui-'+crypto.randomUUID(),
+          id:(/^(?:resumo|resumen|summary)$/i.test(s.heading)?'sec-resumo-':/^abstract$/i.test(s.heading)?'sec-abstract-':'sec-ui-')+crypto.randomUUID(),
           title:escape(s.heading),
           content:paragraphs(s.text)+(s.subsections||[]).map(part=>'<h2>'+escape(part.heading)+'</h2>'+paragraphs(part.text)).join(''),
         }));
@@ -184,7 +184,7 @@
         if(current){
           const updated={...current,sections,references:[],title:draft.title||current.title};
           const next=state.history.map(x=>x.id===currentId?updated:x);
-          localStorage.setItem('monografia_history',JSON.stringify(next));state.history=next;draft.id=currentId;persist();applyDocumentState(updated);finishDraft(collab);return;
+          localStorage.setItem('monografia_history',JSON.stringify(next));state.history=next;draft.id=currentId;persist();applyDocumentState(updated);finishDraft(collab);return true;
         }
         // The existing save routine takes a cover and slides from the visible editor.
         // Clear both first; the new draft does not borrow another project's metadata.
@@ -192,8 +192,13 @@
         const prior={values:Object.fromEntries([...fields,'title'].map(f=>[f,$('in-'+f)?.value])),slides:state.slides,logo:state.logoBase64,theme:state.slideTheme,top:state.slideLogoTopBase64,bottom:state.slideLogoBase64};
         try{
           for(const f of fields){const field=$('in-'+f);if(field)field.value='';}
+          const template=getActiveNormTemplate();
+          const cover=template.capaDados||{};
+          for(const [field,value] of Object.entries({university:cover.universidade,faculty:cover.faculdade,career:cover.carreira,city:cover.local})){
+            if($('in-'+field))$('in-'+field).value=value||'';
+          }
           if($('in-title'))$('in-title').value=draft.title;
-          state.slides=[];state.logoBase64='';state.slideTheme='';state.slideLogoTopBase64='';state.slideLogoBase64='';
+          state.slides=[];state.logoBase64=template.logoBase64||findModelLogo(template)||'';state.slideTheme='';state.slideLogoTopBase64='';state.slideLogoBase64='';
           saveDocumentToHistory(draft.title,sections,[],id,'Monografia');
         }finally{
           for(const [f,val] of Object.entries(prior.values)){if($('in-'+f))$('in-'+f).value=val;}
@@ -210,6 +215,7 @@
       const projectKey=String(window.monofyUiContextKey?.()||draft.id);const linked=structuredClone(session);sessions.set(projectKey,linked);persist(projectKey,linked);
       if(typeof switchTab==='function')switchTab('generator');
       finishDraft(collab);
+      return true;
     }catch(_){status.textContent='Não foi possível abrir o rascunho. A prévia continua aqui.';}
     finally{button.disabled=false;}
   }
@@ -229,23 +235,20 @@
       const actions=node('div',null,'muc-draft-actions');
       const button=node('button','Abrir no editor','muc-edit');button.type='button';button.onclick=()=>openDraft(turn.draft,button,true);
       actions.append(button);
-      if(window.monofyUiExport){
-        const context=key!=='home'?state.history.find(x=>x.id===key):null;
-        for(const [kind,label] of [['pdf','Baixar PDF'],['docx','Baixar Word']]){
-          const download=node('button',label,'muc-edit muc-download');download.type='button';
-          download.onclick=async()=>{
-            download.disabled=true;status.textContent='Preparando '+label.replace('Baixar ','')+'…';
-            try{
-              const pdfMode=kind==='pdf';
-              const opts={cover:context?.cover,logo:context?.logo,figureImage,admin:window.monofySharedAccount?.().admin===true,
-                watermarkRemoved:context?.watermarkRemoved===true,norm:context&&typeof getActiveNormTemplate==='function'?getActiveNormTemplate():null};
-              await window.monofyUiExport(kind,turn.draft,opts);
-              status.textContent=pdfMode?'PDF pronto.':'Word pronto.';
-            }catch{status.textContent='Não foi possível preparar o arquivo. Tente novamente ou abra o trabalho no editor.';}
-            finally{download.disabled=false;}
-          };
-          actions.append(download);
-        }
+      for(const [label,exportFromStudio] of [['Baixar PDF',()=>handleExportPDF()],['Baixar Word',()=>window.exportWord()]]){
+        const download=node('button',label,'muc-edit muc-download');
+        download.type='button';
+        download.onclick=async()=>{
+          if(!openDraft(turn.draft,download))return;
+          download.disabled=true;
+          try{
+            await document.fonts?.ready;
+            checkAllSectionsOverflow();
+            await exportFromStudio();
+          }catch{window.alert('Não foi possível exportar pelo Estúdio. Tente novamente pelo painel Exportar.');}
+          finally{download.disabled=false;}
+        };
+        actions.append(download);
       }
       card.appendChild(actions);
       a.append(card);

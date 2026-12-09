@@ -73,7 +73,7 @@ page=once(page,"</body>","<dialog id=\"monofy-presentation-notes\">\n    <header
 const scripts=assets.filter(a=>a.endsWith('.js')).map(a=>'<script src="'+a+'?v=2"></script>').join('\n');
 page=page.replace(/<script src="ui-chat\.js/,scripts+'\n<script src="ui-chat.js');
 page=once(page,'</head>','<link rel="stylesheet" href="monofy-chat-studio.css?v=2">\n</head>');
-const version=s=>s.replaceAll('ui-chat-files.js?v=1','ui-chat-files.js?v=2').replace(/ui-chat\.js\?v=([^"' ]+)/,'ui-chat.js?v=$1-studio-pack2');
+const version=s=>s.replace(/ui-chat\.js\?v=([^"' ]+)/,'ui-chat.js?v=$1-studio-native-export1');
 await writeFile(html,version(page));
 worker=once(worker,"  'index.html',","  'index.html',\n"+assets.map(a=>"  '"+a+"?v=1',").join('\n'));
-await writeFile(sw,version(worker).replace(/(const CACHE_NAME = '[^']+)/,'$1-studio-pack2'));
+await writeFile(sw,version(worker).replace(/(const CACHE_NAME = '[^']+)/,'$1-studio-native-export1'));
