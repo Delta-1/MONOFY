@@ -54,3 +54,5 @@ await import("./ui-avatar-build.mjs");
 await import('./ui-chat-collab-build.mjs');
 
 await import('./ui-chat-human-build.mjs');
+
+await import('./home-catalog-build.mjs');
