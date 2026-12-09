@@ -8,9 +8,13 @@
 #hub-screen .mu-create-choice-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--mu-soft);color:var(--mu-accent)}
 #hub-screen .mu-create-choice-mark svg{width:20px;height:20px}
 @keyframes mc-radial-in{from{opacity:0;transform:translate(-50%,.65rem) scale(.91)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
-/* Keep the carousel in its separate hero cell; show the complete screenshot without rotation, stacking, or clipping. */
+/* Full screenshots in the original layered fan; the title lives in a separate grid cell. */
 #hub-screen .mu-hero>.mu-fan{overflow:visible}
-#hub-screen .mu-hero>.mu-fan .mu-fan-card{display:block;position:absolute;inset:0;transform:none;width:100%;height:100%;aspect-ratio:auto;opacity:0;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none;transition:opacity .62s ease;z-index:0}
-#hub-screen .mu-hero>.mu-fan .mu-fan-card[data-position=front]{opacity:1;z-index:1}
-#hub-screen .mu-hero>.mu-fan .mu-fan-card img{width:100%;height:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 9px 18px #11101f30)}
+#hub-screen .mu-hero>.mu-fan .mu-fan-card{display:block;position:absolute;inset:auto;left:50%;top:51%;width:min(72%,clamp(174px,52vw,325px));height:auto;aspect-ratio:8/5;transform:translate(-50%,-50%) scale(.74);opacity:0;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none;transition:transform .8s cubic-bezier(.2,.75,.25,1),opacity .55s ease;z-index:0}
+#hub-screen .mu-hero>.mu-fan .mu-fan-card[data-position=front]{transform:translate(-50%,-50%);opacity:1;z-index:4}
+#hub-screen .mu-hero>.mu-fan .mu-fan-card[data-position=left]{transform:translate(-50%,-50%) translate(-16%,2%) rotate(-11deg) scale(.89);opacity:.94;z-index:2}
+#hub-screen .mu-hero>.mu-fan .mu-fan-card[data-position=right]{transform:translate(-50%,-50%) translate(16%,2%) rotate(11deg) scale(.89);opacity:.94;z-index:3}
+#hub-screen .mu-hero>.mu-fan .mu-fan-card[data-position=rear]{transform:translate(-50%,-50%) translateY(-14%) scale(.82);opacity:.74;z-index:1}
+#hub-screen .mu-hero>.mu-fan .mu-fan-card img{width:100%;height:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 7px 14px #11101f33)}
+@media(min-width:760px){#hub-screen .mu-hero>.mu-fan .mu-fan-card{width:min(72%,clamp(210px,33vw,510px))}}
 @media(prefers-reduced-motion:reduce){#hub-screen .mu-create-radial{animation:none}#hub-screen .mu-hero>.mu-fan .mu-fan-card,#hub-screen .mu-create-mark svg{transition:none}}
