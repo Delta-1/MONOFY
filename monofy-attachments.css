@@ -18,3 +18,7 @@
 .mua-complete-actions{display:flex;gap:.35rem;flex-wrap:wrap}
 .mua-announce[hidden],.mua-menu[hidden],.mua-tray[hidden],.mua-drop[hidden],.mua-complete[hidden],.mua-menu [hidden]{display:none!important}
 @media(max-width:480px){.muc-composer.mua-composer-enabled{grid-template-columns:44px 44px minmax(0,1fr) 44px;gap:.16rem}.mua-chip{gap:.24rem}.mua-view,.mua-logo{font-size:.61rem}}
+
+.muc-nerd-chip{display:block;width:max-content;max-width:100%;min-height:36px;margin:.25rem .2rem .45rem;padding:.2rem .7rem;border:1px solid var(--muc-accent);border-radius:999px;background:var(--muc-tint);color:var(--muc-text);font-size:.8rem;font-weight:650}
+.muc-nerd-chip[hidden]{display:none!important}
+.muc-composer .mua-menu .mua-nerd-choice{color:var(--muc-text);background:var(--muc-tint);font-weight:700}

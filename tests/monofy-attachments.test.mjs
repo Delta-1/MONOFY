@@ -56,8 +56,10 @@ const api=makeUi(env,async (url,options)=>{
   if(geminiStatus!==200)return Response.json({error:'fixture'},{status:geminiStatus});
   const cited=JSON.parse(options.body).contents[0].parts[0];
   const input=JSON.parse(cited.text);
-  const verified=input.sourceRecords[0]?.id;
   const response=value=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]});
+  if(input.question&&!input.records)return response({queries:['Metabolismo dos lipídios','Lipid metabolism']});
+  if(input.question&&input.records)return response({intro:'Vamos por partes.',findings:[{text:'Achado no resumo.',sourceIds:[input.records[0].id]}],limits:'Rastreio inicial.'});
+  const verified=input.sourceRecords[0]?.id;
   if(input.presentation)return response({title:'Apresentação',slides:[{type:'content',heading:'Ponto principal',body:'Texto do slide'}],script:'Fala inicial.',summary:'Resumo.'});
   if(input.chapter){
    if(shallowFirst){shallowFirst=false;return response({subsections:[{text:'Só um tópico.'}],summary:'Síntese'});}
@@ -274,4 +276,17 @@ test('rejects AI photographs and validates independent figure themes',()=>{
  assert.equal(supportFigure({...raw,kind:'photo'},[]),null);
  assert.equal(supportFigure({...raw,kind:'timeline'},[{id:'S01',abstract:'Resumo'}]).kind,'timeline');
  assert.deepEqual(supportFigure({...raw,kind:'flow'},[{id:'S01',abstract:'Resumo'},{id:'S02'}]).sourceIds,['S01']);
+});
+
+test('NERD streams a literature search rather than launching the admin monograph or passing project data to indices',async()=>{
+ records.length=0;
+ const body={nerd:true,progress:true,language:'pt-BR',turns:turn('Gere uma monografia completa sobre metabolismo dos lipídios.'),completeTopic:'Metabolismo dos lipídios',notes:'PRIVATEJOURNAL',project:{title:'PRIVATEPROJECTTITLE',rascunho:'PRIVATEDRAFT'}};
+ assert.equal((await call({...body,attachments:[logo]})).value.error,'nerd_attachments');
+ const r=await call(body);
+ assert.equal(r.events.at(-1).payload.mode,'nerd');
+ assert.equal(JSON.parse(r.events.at(-1).payload.text).draft,null);
+ assert.ok(r.events.some(e=>e.stage==='nerdSearch'));
+ const calls=records.filter(x=>/crossref|europepmc/.test(x.href));
+ assert.equal(calls.length,4);
+ for(const x of calls)assert.doesNotMatch(decodeURIComponent(x.href),/PRIVATE|Gere uma monografia/);
 });

@@ -14,18 +14,10 @@
 .muc-floating .muc-heading .muc-avatar{display:block}
 .muc-floating .muc-context-notice{display:none}
 .muc[open].muc-minimized{display:none}
-.muc-studio-bubble{
-  position:fixed;z-index:90;right:max(.85rem,env(safe-area-inset-right));bottom:max(5.5rem,env(safe-area-inset-bottom));
-  width:3.5rem;height:3.5rem;display:grid;place-items:center;overflow:hidden;border:2px solid white;
-  border-radius:50%;background:#6241da;color:white;box-shadow:0 4px 18px #0005;cursor:pointer
-}
-.muc-studio-bubble[hidden]{display:none}
-.muc-studio-bubble img{width:100%;height:100%;object-fit:cover}
 @media(max-width:640px){
   .muc[open].muc-floating{width:calc(100% - 1rem);right:.5rem;bottom:max(.55rem,env(safe-area-inset-bottom));height:min(32rem,59dvh,calc(var(--muc-height,100dvh) - 2rem))}
   .muc-floating .muc-composer textarea{font-size:16px}
 }
-@media print{.muc-studio-bubble{display:none!important}}
 .muc-context-notice{position:absolute;top:calc(max(.45rem,env(safe-area-inset-top)) + 60px);left:50%;transform:translateX(-50%);z-index:3;max-width:calc(100% - 1.5rem);width:max-content;padding:.48rem .8rem;border:1px solid var(--muc-line);border-radius:.75rem;background:var(--muc-tint);color:var(--muc-text);font-size:.8rem;pointer-events:none;box-shadow:0 4px 12px #0004}
 .muc-context-card{padding:.65rem .8rem;background:var(--muc-paper);border:1px solid var(--muc-line);border-radius:.82rem}
 .muc-context-card h3{margin:0;font-size:.96rem;font-weight:700}

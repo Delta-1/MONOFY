@@ -26,7 +26,7 @@ const ask=/\b(?:fontes?|citacoes?|citations?|doi|referencias?|bibliografia|liter
 const action=/\b(?:busc[ae]|pesquis[ae]|procur[ae]|investig[ae]|encontr[ae]|traga|mostr[ae]|envi[ae]|pass[ae]|quais|qual|quero|preciso|cite|tem|me de|da|find|search|show|suggest|give|send|list|mu[eé]strame|dame|necesito|quiero|buscar|sugira)\b/u;
 const academicRequest=/(?:\b(?:fac[ao]|faz|mont[ae]|cri[ae]|elabor[ae]|escrev[ae]|redij[ae]|desenvolv[ae]|elaborar|escrever|redacta|write|draft|desarrol[la]+)\b.{0,55}\b(?:monografia|trabalho|artigo|rascunho|paper|report|tesis|informe|monograph)\b|\bmonografia completa\b)/u;
 const genericTitle=/^(?:nova? (?:monografia|trabalho)|trabalho academico|sem titulo|monografia|documento|untitled)$/u;
-function boundedKeywords(s){
+export function boundedKeywords(s){
  if(typeof s!=='string'||s.length>300||privateText.test(fold(s)))return '';
  const q=s.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\s-]/gu,' ').replace(/\s+/g,' ').trim().slice(0,105).trim();
  if(q.length<6||academicWords(q).length===0)return '';

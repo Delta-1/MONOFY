@@ -26,10 +26,11 @@
     reader.readAsDataURL(file);
   });
   window.monofyMountAttachments=(chat,form,config)=>{
-    const wrap=ui('div','mua-wrap'),plus=make('+','mua-plus');plus.setAttribute('aria-label','Adicionar anexos');plus.setAttribute('aria-expanded','false');
-    const controls=ui('div','mua-menu');controls.hidden=true;controls.setAttribute('aria-label','Escolher como anexar');
+    const wrap=ui('div','mua-wrap'),plus=make('+','mua-plus');plus.setAttribute('aria-label','Adicionar ou escolher um modo');plus.setAttribute('aria-expanded','false');
+    const controls=ui('div','mua-menu');controls.hidden=true;controls.setAttribute('aria-label','Anexos e modos do chat');
     const photos=make('Galeria de fotos'), files=make('Arquivos'), signin=make('Entrar com Linky');
-    const note=ui('p','mua-info');controls.append(photos,files,signin,note);
+    const nerd=make('NERD · Pesquisa aprofundada','mua-nerd-choice');
+    const note=ui('p','mua-info');controls.append(nerd,photos,files,signin,note);
     const gallery=ui('input'),chooser=ui('input');
     gallery.type=chooser.type='file';gallery.multiple=chooser.multiple=true;gallery.hidden=chooser.hidden=true;
     gallery.accept='image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';chooser.accept=allow;
@@ -48,6 +49,7 @@
     chat.addEventListener('pointerdown',e=>{if(!wrap.contains(e.target))collapse();});
     photos.onclick=()=>{if(config.enabled()&&!config.busy())gallery.click();collapse();};
     files.onclick=()=>{if(config.enabled()&&!config.busy())chooser.click();collapse();};
+    nerd.onclick=()=>{collapse();if(config.enabled()&&!config.busy())config.nerd?.();};
     signin.onclick=()=>{collapse();config.login();};
     function revoke(entry){if(entry?.preview)URL.revokeObjectURL(entry.preview);}
     function clear(){queue.forEach(revoke);queue=[];drags=0;overlay.hidden=true;draw();collapse();say('');}
@@ -71,6 +73,7 @@
       }
     }
     function sync(){
+      nerd.hidden=!config.enabled()||!config.nerd;nerd.disabled=config.busy();
       plus.disabled=config.busy();photos.hidden=files.hidden=!config.enabled();signin.hidden=config.enabled();
       note.textContent=config.enabled()?'PDF, PPTX, DOCX, imagens, áudio e texto. Até 3 arquivos, 2 MB cada e 3 MB somados.':'Use a conta Linky com a IA compartilhada configurada para enviar anexos.';
       for(const b of list.querySelectorAll('button'))b.disabled=config.busy();

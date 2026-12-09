@@ -17,6 +17,7 @@
 
   window.monofyStartCollabPreview = chat => instances.get(chat)?.update();
   window.monofyShowStudioChat = chat => instances.get(chat)?.show();
+  window.monofyToggleStudioChat = chat => instances.get(chat)?.toggle() || false;
   window.monofyMinimizeStudioChat = chat => instances.get(chat)?.minimize() || false;
   window.monofyAttachCollabPreview = (chat, api) => {
     const existing = instances.get(chat);
@@ -34,19 +35,13 @@
     bar.append(preview, apply);
     chat.append(bar);
 
-    const bubble = button('muc-studio-bubble hide-on-print', '');
-    const avatar = chat.querySelector('.muc-avatar').cloneNode(true);
-    avatar.removeAttribute('class');
-    bubble.append(avatar);
-    bubble.setAttribute('aria-controls', chat.id);
-    bubble.hidden = true;
-    document.body.append(bubble);
+    const trigger=document.querySelector('.mg-trigger');
 
     let live = api;
     let pointerStart;
     const words = () => labels[window.monofyUiLanguage] || labels['pt-BR'];
     function update() {
-      const [previewLabel, applyLabel, minimizeLabel, chatLabel] = words();
+      const [previewLabel, applyLabel, minimizeLabel] = words();
       const floating = chat.classList.contains('muc-floating');
       const draft = live.draft();
       preview.textContent = previewLabel;
@@ -54,9 +49,7 @@
       apply.textContent = applyLabel;
       apply.hidden = !draft || Boolean(draft.id);
       bar.hidden = preview.hidden && apply.hidden;
-      bubble.title = chatLabel;
-      bubble.setAttribute('aria-label', chatLabel);
-      bubble.setAttribute('aria-expanded', String(floating && bubble.hidden));
+      trigger?.setAttribute('aria-expanded',String(chat.open&&!chat.classList.contains('muc-minimized')));
       back.textContent = floating ? '−' : '←';
       back.title = floating ? minimizeLabel : 'Voltar';
       back.setAttribute('aria-label', back.title);
@@ -69,27 +62,28 @@
         chat.show();
       }
       chat.classList.remove('muc-minimized');
-      bubble.hidden = true;
       update();
       back.focus({preventScroll:true});
     }
     function minimize() {
       if (!chat.classList.contains('muc-floating')) return false;
       chat.classList.add('muc-minimized');
-      bubble.hidden = false;
       update();
-      bubble.focus({preventScroll:true});
+      trigger?.focus({preventScroll:true});
       return true;
     }
     function open(next) {
       live = next;
       chat.classList.remove('muc-floating', 'muc-minimized');
-      bubble.hidden = true;
       update();
     }
     preview.onclick = show;
     apply.onclick = () => live.openDraft(live.draft(), apply, true);
-    bubble.onclick = show;
+    function toggle(){
+      if(!chat.open||!chat.classList.contains('muc-floating')||!live.inEditor())return false;
+      if(chat.classList.contains('muc-minimized'))show();else minimize();
+      return true;
+    }
     top.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.pointerType === 'mouse' || event.target.closest('button') ||
           !chat.classList.contains('muc-floating')) return;
@@ -112,10 +106,10 @@
     new MutationObserver(update).observe(chat.querySelector('.muc-log'), {childList:true});
     chat.addEventListener('close', () => {
       if (chat.open) return;
-      bubble.hidden = true;
       chat.classList.remove('muc-floating', 'muc-minimized');
+      trigger?.setAttribute('aria-expanded','false');
     });
-    instances.set(chat, {open, show, minimize, update});
+    instances.set(chat, {open, show, minimize, update, toggle});
     open(api);
   };
 })();

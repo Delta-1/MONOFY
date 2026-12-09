@@ -102,8 +102,8 @@ code=once(code,openAnchor,[
  openAnchor,
 ].join('\n'));
 await writeFile(script,code);
-let page=once(once(await readFile(index,'utf8'),'</head>','<link rel="stylesheet" href="monofy-attachments.css?v=1">\n</head>'),'</body>','<script src="monofy-attachments.js?v=1"></script>\n</body>');
-await writeFile(index,page.replace(/ui-chat\.js\?v=([^"]+)/,'ui-chat.js?v=$1-attach4'));
-const worker=once(await readFile(sw,'utf8'),"  'index.html',","  'index.html',\n  'monofy-attachments.js?v=1',\n  'monofy-attachments.css?v=1',");
-await writeFile(sw,worker.replace(/ui-chat\.js\?v=([^']+)/,"ui-chat.js?v=$1-attach4").replace(/(const CACHE_NAME = '[^']+)/,"$1-attach4"));
+let page=once(once(await readFile(index,'utf8'),'</head>','<link rel="stylesheet" href="monofy-attachments.css?v=2">\n</head>'),'</body>','<script src="monofy-attachments.js?v=2"></script>\n</body>');
+await writeFile(index,page.replace(/ui-chat\.js\?v=([^"]+)/,'ui-chat.js?v=$1-attach5'));
+const worker=once(await readFile(sw,'utf8'),"  'index.html',","  'index.html',\n  'monofy-attachments.js?v=2',\n  'monofy-attachments.css?v=2',");
+await writeFile(sw,worker.replace(/ui-chat\.js\?v=([^']+)/,"ui-chat.js?v=$1-attach5").replace(/(const CACHE_NAME = '[^']+)/,"$1-attach5"));
 
