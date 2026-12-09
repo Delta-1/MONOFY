@@ -57,7 +57,8 @@ function voiceWritingIntent(s){
  // A negative or a conceptual question does not authorize making a draft.
  if(/^\s*(?:nao|not|don't|no)\b|\b(?:o que (?:e|significa)|que es|what is)\b/u.test(v))return {writing:false,complete:false};
  const writing=(create.test(v)&&document.test(v))||/(?:論文|レポート|下書き).{0,12}(?:作成|書いて)/u.test(v);
- const complete=writing&&/\b(?:monografia|trabalho|relatorio|artigo|paper|monograph|report|informe)\b.{0,25}\b(?:complet[oa]|inteir[oa]|integral|full|complete|entire)\b|\b(?:full|complete|entire)\b.{0,18}\b(?:paper|monograph|report)\b|全文/u.test(v);
+ const negating=/\b(?:nao|don't|do not|no|not)\b[^.!?]{0,34}\b(?:complet[oa]|integral|inteir[oa]|entire|complete|full)\b/u.test(v);
+ const complete=writing&&!negating&&/\b(?:monografia|trabalho|relatorio|artigo|paper|monograph|report|informe)\b.{0,25}\b(?:complet[oa]|inteir[oa]|integral|full|complete|entire)\b|\b(?:full|complete|entire)\b.{0,18}\b(?:paper|monograph|report)\b|全文/u.test(v);
  return {writing,complete};
 }
 const safeDraftText=(s,n)=>cap(s,n).replace(/<[^>]*>/g,'').replace(/\[S\d+\]|https?:\/\/\S+|\b10\.\d{4,9}\/\S+/giu,'[referência a verificar]');
@@ -173,7 +174,7 @@ export function makeVoice(env=process.env,fetcher=fetch,log=reason=>console.info
    const writingInstructions=' Se a pessoa explicitamente pedir para criar, escrever ou continuar um trabalho, inclua draft com title e sections [{heading,text}]. Separe uma resposta oral de uma ou duas frases do corpo escrito; não leia o documento inteiro pela voz. Sem pedido de escrita, draft deve ser null. '+(canPlanFull?'A conta autoriza trabalho integral somente quando a fala/pedido pedir explicitamente um documento completo com tema. Nesse caso, gere uma prévia estruturada, de 7 a 14 seções pertinentes, incluindo objetivos, método proposto (sem inventar dados) e conclusão. Fora desse caso, redija até seis seções curtas.':'É modo guia: redija no máximo seis seções curtas, nunca o trabalho completo.')+' Use texto simples, sem HTML, links, autores, DOI ou bibliografia inventada. Marque afirmações sem fonte como [referência a verificar]. Se houver uma versão em previousDraft, continue-a sem fingir que foi aplicada e preserve seções não ajustadas dentro do permitido.';
    const reply=await generate(settings,key,{systemInstruction:{parts:[{text:instr+audioInstructions+writingInstructions}]},
     contents:[{role:'user',parts:[{text:JSON.stringify({turns:input.turns,project:input.project,previousDraft:input.draftContext})},...(spoken?[{inlineData:{mimeType:capture.type,data:capture.data}}]:[])]}],
-    generationConfig:{responseMimeType:'application/json',temperature:0.4,maxOutputTokens:canPlanFull?9500:(spoken||typedIntent.writing)?2000:900,...(!canPlanFull&&!spoken&&!typedIntent.writing&&/^gemini-2\.5-flash(?:-lite)?$/.test(settings.model)?{thinkingConfig:{thinkingBudget:0}}:{})}
+    generationConfig:{responseMimeType:'application/json',temperature:0.4,maxOutputTokens:canPlanFull?9500:(spoken||typedIntent.writing)?2000:900,...(/^gemini-2\.5-flash(?:-lite)?$/.test(settings.model)?{thinkingConfig:{thinkingBudget:canPlanFull?128:0}}:{})}
    },fetcher,controller.signal,15000);
    if(!reply.ok){if(reply.status===429){log('gemini_reply_quota');res.setHeader('Retry-After','45');return await finish(429,{error:'provider_quota'});}return await finish(502,{error:'provider'});}
    const data=await reply.json();
