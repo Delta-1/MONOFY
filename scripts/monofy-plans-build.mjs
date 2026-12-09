@@ -1,0 +1,15 @@
+import {cp,readFile,writeFile} from 'node:fs/promises';
+for(const f of ['planos.html','monofy-plans.css'])await cp(f,'dist/'+f);
+const hubPath='dist/hub.js',cssPath='dist/project-home.css',pagePath='dist/index.html',swPath='dist/sw.js';
+const fragment=(html)=>JSON.stringify(html).slice(1,-1);
+const old=fragment('<button type="button" onclick="window.monofyProjectHome.announce(\'credits\')">Créditos</button>');
+const link=fragment('<a class="mu-plan-link" href="/planos.html">Planos</a>');
+const hub=await readFile(hubPath,'utf8');
+if(hub.split(old).length!==2)throw Error('Não encontrei o atalho do menu inicial para Planos.');
+await writeFile(hubPath,hub.replace(old,()=>link));
+const css=await readFile(cssPath,'utf8');
+await writeFile(cssPath,css+'\n.mu-options .mu-plan-link{display:flex;align-items:center;width:100%;min-height:43px;padding:.45rem .75rem;border-radius:10px;color:inherit;text-decoration:none}.mu-options .mu-plan-link:hover{background:var(--mu-soft)}.mu-options .mu-plan-link:focus-visible{outline:2px solid var(--mu-accent);outline-offset:1px}\n');
+const page=await readFile(pagePath,'utf8');
+await writeFile(pagePath,page.replace(/hub\.js\?v=([^"]+)/,'hub.js?v=$1-plans1').replace(/project-home\.css\?v=([^"]+)/,'project-home.css?v=$1-plans1'));
+const sw=await readFile(swPath,'utf8');
+await writeFile(swPath,sw.replace(/hub\.js\?v=([^']+)/,'hub.js?v=$1-plans1').replace(/project-home\.css\?v=([^']+)/,'project-home.css?v=$1-plans1').replace(/(const CACHE_NAME = '[^']+)/,'$1-plans1'));
