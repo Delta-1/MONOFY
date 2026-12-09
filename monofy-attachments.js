@@ -90,9 +90,9 @@
       }
       draw();say([...issues,added?added+' '+(added===1?'anexo selecionado.':'anexos selecionados.'):''].filter(Boolean).join(' '));
     }
-    function handle(e){select(Array.from(e.currentTarget.files||[]));e.currentTarget.value='';}
+    function handle(e){select(Array.from(e.currentTarget.files||[]));e.currentTarget.value='';collapse();}
     gallery.onchange=chooser.onchange=handle;
-    const hasFiles=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+    const hasFiles=e=>Array.from(e.dataTransfer?.types||[]).includes('Files')||Boolean(e.dataTransfer?.files?.length);
     chat.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();if(!config.busy()&&config.enabled()){drags++;overlay.hidden=false;}});
     chat.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect=config.enabled()&&!config.busy()?'copy':'none';});
     chat.addEventListener('dragleave',e=>{if(!hasFiles(e))return;if(--drags<=0){drags=0;overlay.hidden=true;}});
