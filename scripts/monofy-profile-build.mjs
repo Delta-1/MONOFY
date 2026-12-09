@@ -1,0 +1,12 @@
+import {cp,readFile,writeFile} from 'node:fs/promises';
+for(const f of ['monofy-profile.js','monofy-profile.css'])await cp(f,'dist/'+f);
+const index='dist/index.html',account='dist/monofy-account-ui.js',worker='dist/sw.js';
+const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Monofy perfil: integração não encontrada: '+a);return s.replace(a,()=>b);};
+const src=await readFile(account,'utf8');
+const prop="scope:typeof v?.scope==='string'?v.scope:null";
+await writeFile(account,src.includes('displayName:')?src:once(src,prop,prop+",displayName:typeof v?.displayName==='string'?v.displayName.slice(0,100):''"));
+const bust=s=>s.replace(/monofy-account-ui\.js\?v=([^"']+)/,'monofy-account-ui.js?v=$1-profile1');
+const page=bust(await readFile(index,'utf8'));
+await writeFile(index,once(once(page,'</head>','<link rel="stylesheet" href="monofy-profile.css?v=1">\n</head>'),'</body>','<script src="monofy-profile.js?v=1"></script>\n</body>'));
+const sw=bust(await readFile(worker,'utf8')).replace(/(const CACHE_NAME = '[^']+)/,'$1-profile1');
+await writeFile(worker,once(sw,"  'index.html',","  'index.html',\n  'monofy-profile.js?v=1',\n  'monofy-profile.css?v=1',"));

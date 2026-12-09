@@ -59,3 +59,5 @@ await import('./home-catalog-build.mjs');
 
 await import('./monofy-plans-build.mjs');
 await import('./monofy-attachments-build.mjs');
+
+await import('./monofy-profile-build.mjs');

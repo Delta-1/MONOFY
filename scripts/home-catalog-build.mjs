@@ -1,10 +1,12 @@
 import {cp,readFile,writeFile} from 'node:fs/promises';
 for(const f of ['monofy-home-catalog.js','monofy-home-catalog.css'])await cp(f,'dist/'+f);
+const modelFiles=['monografia','trabalho','relatorio','slides','resumo','questionario'].map(name=>'monofy-models/'+name+'.webp');
+await cp('monofy-models','dist/monofy-models',{recursive:true,force:true});
 const hubPath='dist/hub.js',pagePath='dist/index.html',swPath='dist/sw.js';
 const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Catálogo Monofy: '+a);return s.replace(a,()=>b);};
 const hub=await readFile(hubPath,'utf8');
 await writeFile(hubPath,once(hub,"'<div class=\"mu-project-grid\">' + (historyCardsHtml() || '<p class=\"mu-empty\">Seus trabalhos vão aparecer aqui.</p>') + '</div>' +","'<div class=\"mu-project-grid\"><p class=\"mu-empty\">Seus trabalhos vão aparecer aqui.</p></div>' +"));
-const page=once(once(await readFile(pagePath,'utf8'),'</head>','<link rel="stylesheet" href="monofy-home-catalog.css?v=1">\n</head>'),'</body>','<script src="monofy-home-catalog.js?v=1"></script>\n</body>');
-await writeFile(pagePath,page.replace(/hub\.js\?v=([^"]+)/,'hub.js?v=$1-catalog1'));
-const sw=once(await readFile(swPath,'utf8'),"  'index.html',","  'index.html',\n  'monofy-home-catalog.js?v=1',\n  'monofy-home-catalog.css?v=1',");
-await writeFile(swPath,sw.replace(/hub\.js\?v=([^']+)/,"hub.js?v=$1-catalog1").replace(/(const CACHE_NAME = '[^']+)/,"$1-catalog1"));
+const page=once(once(await readFile(pagePath,'utf8'),'</head>','<link rel="stylesheet" href="monofy-home-catalog.css?v=2">\n</head>'),'</body>','<script src="monofy-home-catalog.js?v=2"></script>\n</body>');
+await writeFile(pagePath,page.replace(/hub\.js\?v=([^"]+)/,'hub.js?v=$1-catalog2'));
+const sw=once(await readFile(swPath,'utf8'),"  'index.html',","  'index.html',\n  'monofy-home-catalog.js?v=2',\n  'monofy-home-catalog.css?v=2',\n"+modelFiles.map(path=>`  '${path}',`).join('\n'));
+await writeFile(swPath,sw.replace(/hub\.js\?v=([^']+)/,"hub.js?v=$1-catalog2").replace(/(const CACHE_NAME = '[^']+)/,"$1-catalog2"));

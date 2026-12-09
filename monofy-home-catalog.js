@@ -1,9 +1,9 @@
 (() => {
   'use strict';
   const models=[
-    ['Monografia','Monografia','✦','violet'],['Trabalho acadêmico','Trabalho','▤','blue'],
-    ['Informe ou relatório','Relatório','▥','teal'],['Apresentação em slides','Slides','▰','pink'],
-    ['Resumo','Resumo','≡','amber'],['Questionário ou prova','Questionário','✓','green']
+    ['Monografia','Monografia','monografia'],['Trabalho acadêmico','Trabalho','trabalho'],
+    ['Informe ou relatório','Relatório','relatorio'],['Apresentação em slides','Slides','slides'],
+    ['Resumo','Resumo','resumo'],['Questionário ou prova','Questionário','questionario']
   ];
   const t=(value,max=180)=>typeof value==='string'?value.trim().slice(0,max):'';
   const el=(tag,cl,txt)=>{const n=document.createElement(tag);if(cl)n.className=cl;if(txt)n.textContent=txt;return n;};
@@ -97,9 +97,9 @@
       panel.replaceChildren();
       if(chosen==='model'){
         const highlights=el('div','mc-highlights');
-        for(const [kind,label,icon,look] of models){
+        for(const [kind,label,art] of models){
           const b=el('button','mc-template');b.type='button';b.setAttribute('aria-label','Criar '+kind);
-          const sym=el('span','mc-template-mark mc-'+look,icon);sym.setAttribute('aria-hidden','true');
+          const sym=el('img','mc-template-mark');sym.src='monofy-models/'+art+'.webp';sym.alt='';sym.width=256;sym.height=256;sym.decoding='async';
           b.append(sym,el('span','',label));b.onclick=()=>launch(kind);highlights.append(b);
         }panel.append(highlights);
       }else{
