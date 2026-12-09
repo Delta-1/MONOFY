@@ -61,3 +61,6 @@ await import('./monofy-plans-build.mjs');
 await import('./monofy-attachments-build.mjs');
 
 await import('./monofy-profile-build.mjs');
+
+await import('./monofy-chat-voice-build.mjs');
+await import('./monofy-home-create-build.mjs');

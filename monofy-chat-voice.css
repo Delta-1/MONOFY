@@ -1,0 +1,18 @@
+#monofy-ui-chat .muc-bottom,#monofy-ui-chat .muc-composer,#monofy-ui-chat .muc-voice-tray{box-sizing:border-box;max-width:100%;min-width:0}
+#monofy-ui-chat .muc-composer:has(.muc-voice-mic:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto auto}
+#monofy-ui-chat .muc-composer:has(.mua-wrap):has(.muc-voice-mic:not([hidden])){grid-template-columns:auto auto minmax(0,1fr) auto auto}
+#monofy-ui-chat .muc-voice-mic{display:grid;place-items:center;min-width:42px;min-height:42px;padding:0;border:1px solid #756cb36e;border-radius:50%;background:#26213b;color:#dfd7ff;cursor:pointer}
+#monofy-ui-chat .muc-voice-mic[aria-pressed=true]{color:#ffe0de;background:#6e292c;border-color:#d26665}
+#monofy-ui-chat .muc-voice-mic:disabled{opacity:.56;cursor:wait}
+#monofy-ui-chat .muc-voice-tray{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:0 0 .45rem;padding:.6rem .7rem;border:1px solid #655995;border-radius:1rem;background:#211d36;color:#e7e1fa;font-size:.83rem}
+#monofy-ui-chat .muc-voice-status{flex:1 0 100%}
+#monofy-ui-chat .muc-voice-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+#monofy-ui-chat .muc-voice-actions button{min-height:42px;border:1px solid #5d537d;border-radius:.65rem;background:#303043;color:#fff;padding:.38rem .68rem;font-weight:660;cursor:pointer}
+#monofy-ui-chat .muc-voice-actions .muc-voice-send{background:#7153c1;border-color:#8c72db}
+#monofy-ui-chat .muc-voice-actions button:disabled{opacity:.55;cursor:wait}
+#monofy-ui-chat .muc-voice-player{width: min(100%,280px);height:40px;color-scheme:dark}
+#monofy-ui-chat .muc-voice-label{display:flex;align-items:center;gap:.35rem;min-height:38px;white-space:nowrap}
+#monofy-ui-chat .muc-voice-label input{accent-color:#a88bf2}
+#monofy-ui-chat .muc-voice-reply{display:grid;gap:.35rem;margin:.5rem 0 0;color:#ded5fb;font-size:.79rem}
+#monofy-ui-chat .muc-voice-tray[hidden],#monofy-ui-chat .muc-voice-tray [hidden],#monofy-ui-chat .muc-voice-mic[hidden]{display:none!important}
+@media(max-width:460px){#monofy-ui-chat .muc-voice-mic{min-width:36px;min-height:38px}#monofy-ui-chat .muc-voice-tray{gap:.3rem .45rem}#monofy-ui-chat .muc-voice-tray .muc-voice-player{width:100%}}
