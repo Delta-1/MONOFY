@@ -161,7 +161,7 @@
     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#172b4d';ctx.font='bold 28px Arial';ctx.textAlign='center';ctx.fillText(f.title,500,52,940);
     ctx.font='23px Arial';f.labels.forEach((label,i)=>{const y=85+i*95;ctx.fillStyle='#eaf2ff';ctx.fillRect(65,y,870,70);ctx.strokeStyle='#5676a9';ctx.strokeRect(65,y,870,70);ctx.fillStyle='#172b4d';ctx.fillText(label,500,y+43,830);});ctx.font='18px Arial';ctx.fillText('Esquema conceitual gerado por IA · revise a exatidão',500,canvas.height-18,930);return canvas.toDataURL('image/png');
   }
-  function openDraft(draft,button,collab=false){
+  function openDraft(draft,button,collab=false,prepareOnly=false){
     if(!draft||button.disabled||busy||(!returnHome&&activeProjectKey()!==key))return;
     if(typeof saveDocumentToHistory!=='function'||typeof applyDocumentState!=='function')return;
     button.disabled=true;
@@ -170,7 +170,7 @@
         const currentId=key!=='home'?key:null;
         let current=state.history.find(x=>x.id===currentId);
         if(current&&!window.confirm('Aplicar esta versão ao projeto atual? O conteúdo do editor será substituído; a capa e os dados do projeto serão mantidos.'))return;
-        window.hubOpenEditor?.();
+        if(!prepareOnly)window.hubOpenEditor?.();
         try{if(typeof monofyFlushPending==='function')monofyFlushPending();}catch(_){}
         if(currentId)current=state.history.find(x=>x.id===currentId);
         const id='doc-ui-'+crypto.randomUUID();
@@ -192,7 +192,7 @@
         if(current){
           const updated={...current,sections,references:[],title:draft.title||current.title};
           const next=state.history.map(x=>x.id===currentId?updated:x);
-          localStorage.setItem('monografia_history',JSON.stringify(next));state.history=next;draft.id=currentId;persist();applyDocumentState(updated);finishDraft(collab);return true;
+          localStorage.setItem('monografia_history',JSON.stringify(next));state.history=next;draft.id=currentId;persist();applyDocumentState(updated);if(prepareOnly)return currentId;finishDraft(collab);return true;
         }
         // The existing save routine takes a cover and slides from the visible editor.
         // Clear both first; the new draft does not borrow another project's metadata.
@@ -216,11 +216,12 @@
       }
       const entry=state.history.find(x=>x.id===draft.id);
       if(!entry)throw new Error('draft missing');
-      window.hubOpenEditor?.();
+      if(!prepareOnly)window.hubOpenEditor?.();
       // A classic project without a logo shouldn't accidentally display the previously open one.
       if(!entry.logo&&typeof setCustomLogo==='function')setCustomLogo('');
       applyDocumentState(entry);
       const projectKey=String(window.monofyUiContextKey?.()||draft.id);const linked=structuredClone(session);sessions.set(projectKey,linked);persist(projectKey,linked);
+      if(prepareOnly)return entry.id;
       if(typeof switchTab==='function')switchTab('generator');
       finishDraft(collab);
       return true;

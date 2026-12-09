@@ -42,7 +42,34 @@ edit('    attachments?.render(turn,a);',`    if(turn.draft&&turn.complete){
       offer.type='button';offer.onclick=()=>void ask({presentation:'package',draft:turn.draft});
       a.append(offer);
     }
-    if(turn.presentation)window.monofyPresentation.render(turn,a,{close:()=>close(true),status:text=>status.textContent=text});
+    if(turn.presentation)window.monofyPresentation.render(turn,a,{
+      close:()=>close(true),status:text=>status.textContent=text,persist,
+      resolveProject(card){
+        if(card.presentationProject)return card.presentationProject;
+        let draft=null;
+        if(card.presentationDraftToken)draft=session.turns.find(t=>t.draft?.presentationToken===card.presentationDraftToken)?.draft;
+        // Old home transcripts used the last preceding draft, but did not save the link.
+        else if(!Object.hasOwn(card,'presentationDraftToken')){
+          const i=session.turns.indexOf(card);
+          if(i>=0)draft=session.turns.slice(0,i).findLast(t=>t.draft)?.draft;
+        }
+        if(!draft&&card.presentationDraftToken)throw Error('O rascunho de origem não está nesta conversa. Abra o projeto original antes de gerar novos slides.');
+        if(!draft)return null;
+        const id=draft.id||openDraft(draft,{disabled:false},false,true);
+        if(!id)throw Error('Não consegui salvar a monografia antes de abrir os slides.');
+        card.presentationProject=id;
+        persist();
+        return id;
+      },
+      linkProject(id,card){
+        if(!id||id===key)return;
+        const prior=sessions.get(id)||restore(id);
+        const linked=prior.turns.length?prior:structuredClone(session);
+        const existing=linked.turns.find(t=>t.presentationId===card.presentationId);
+        if(existing)existing.presentationProject=id;else linked.turns.push(structuredClone(card));
+        sessions.set(id,linked);persist(id,linked);
+      },
+    });
     if(turn.role==='assistant'&&turn.text&&useShared())studio.renderSpeech(a,turn.text,append&&turn.audioRequested);
     attachments?.render(turn,a);`);
 edit(":cap(input.value,3500);\n    if(attachments",":cap(input.value,3500)||(attachments?.has()?'Analise os arquivos anexados.':'');\n    const deep=!complete&&nerd;\n    const request=deep?'':complete?.presentation||presentationMode(message);\n    if(attachments");
@@ -58,6 +85,16 @@ edit("        try{materials.attachments=await attachments?.pack();}",`        if
         materials.presentation=request;
         const selectedDraft=complete?.draft||session.turns.findLast(turn=>turn.draft)?.draft;
         if(request){
+          materials.originDraft=selectedDraft&&(complete?.draft||!ctx?.rascunho)?selectedDraft:null;
+          if(materials.originDraft)materials.originDraft.presentationToken??=crypto.randomUUID();
+          materials.originProject=materials.originDraft?.id||(!materials.originDraft&&!returnHome?monofyCurrentHistoryEntry()?.id:null);
+          if(!materials.originDraft&&!materials.originProject&&ctx?.rascunho&&include.checked){
+            monofyFlushPending();
+            saveDocumentToHistory(ctx.title||'Trabalho acadêmico',state.generatedSections,state.references,undefined,ctx.tipo);
+            materials.originProject=monofyCurrentHistoryEntry()?.id;
+            key=materials.originProject||key;
+            sessions.set(key,session);persist();
+          }
           materials.presentationFigures=selectedDraft&&(complete?.draft||!ctx?.rascunho||selectedDraft.id===key)?selectedDraft.figures?.slice(0,5):undefined;
           if(selectedDraft&&(complete?.draft||!ctx?.rascunho)){
             const budget=Math.floor(78000/selectedDraft.sections.length);
@@ -67,7 +104,9 @@ edit("        try{materials.attachments=await attachments?.pack();}",`        if
         try{materials.attachments=await attachments?.pack();}`);
 edit('sourceCards:parsed.sourceCards,draft:parsed.draft});',`sourceCards:parsed.sourceCards,draft:parsed.draft,
         complete:parsed.complete,presentation:window.monofyFigures.withSlides(parsed.presentation,materials.presentationFigures),
-        presentationProject:(complete?.draft?complete.draft.id:(ctx&&monofyCurrentHistoryEntry()?.id))||null,
+        presentationProject:materials.originProject||null,
+        presentationDraftToken:materials.originDraft?.presentationToken||null,
+        presentationId:parsed.presentation?.slides?.length?crypto.randomUUID():null,
         audioRequested:/\\b(?:responda|responde|mande|manda)\\b.{0,16}\\b(?:em )?[aá]udio\\b/i.test(message)});`);
 edit('    fullWriting=false;attachments?.clear();completeFields?.close();','    requestAbort?.abort();setNerd(false);recorder?.clear();fullWriting=false;attachments?.clear();completeFields?.close();');
 edit('    attachments?.sync();completeFields?.sync();\n    q(', `    if(!recorder)recorder=studio.recorder(chat,form,input,{enabled:useShared,busy:()=>busy,status:text=>status.textContent=text});
@@ -86,12 +125,12 @@ await writeFile(f,code);
 const html='dist/index.html',sw='dist/sw.js';
 let page=await readFile(html,'utf8'),worker=await readFile(sw,'utf8');
 page=once(page,"                <h4 class=\"text-xs font-bold text-slate-400 uppercase tracking-widest text-center pt-2\">Exportar Formato</h4>","                <button type=\"button\" onclick=\"monofyPresentation.editor()\" class=\"rounded-xl border p-3 text-sm font-bold\">Abrir editor de slides</button>\n                <button type=\"button\" onclick=\"monofyPresentation.assistant()\" class=\"rounded-xl border p-3 text-sm font-bold\">Criar slides e roteiro com a Uí</button>\n                <h4 class=\"text-xs font-bold text-slate-400 uppercase tracking-widest text-center pt-2\">Exportar Formato</h4>");
-page=once(page,"                    <div class=\"relative\" id=\"slides-export-wrap\">","                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.assistant()\">Criar com a Uí</button>\n                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.elements()\">Elementos gráficos</button>\n                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.notes()\">Roteiro</button>\n                    <div class=\"relative\" id=\"slides-export-wrap\">");
+page=once(page,"                    <div class=\"relative\" id=\"slides-export-wrap\">","                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.assistant()\">Criar com a Uí</button>\n                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.notes()\">Roteiro</button>\n                    <div class=\"relative\" id=\"slides-export-wrap\">");
 page=once(page,"</body>","<dialog id=\"monofy-presentation-notes\">\n    <header><h2>Notas da apresentação</h2><button type=\"button\" aria-label=\"Fechar\" onclick=\"this.closest('dialog').close()\">×</button></header>\n    <div id=\"monofy-presentation-notes-body\"></div>\n</dialog>\n<dialog id=\"monofy-graphics\">\n    <header><h2>Elementos gráficos</h2><button type=\"button\" aria-label=\"Fechar\" onclick=\"this.closest('dialog').close()\">×</button></header>\n    <div id=\"monofy-graphics-grid\"></div>\n</dialog>\n</body>");
-const scripts=assets.filter(a=>a.endsWith('.js')).map(a=>'<script src="'+a+'?v=5"></script>').join('\n');
+const scripts=assets.filter(a=>a.endsWith('.js')).map(a=>'<script src="'+a+'?v=6"></script>').join('\n');
 page=page.replace(/<script src="ui-chat\.js/,scripts+'\n<script src="ui-chat.js');
-page=once(page,'</head>','<link rel="stylesheet" href="monofy-chat-studio.css?v=5">\n</head>');
-const version=s=>s.replace(/ui-chat\.js\?v=([^"' ]+)/,'ui-chat.js?v=$1-studio-figures1-nerd2-no-caps-outline2-chapters3');
+page=once(page,'</head>','<link rel="stylesheet" href="monofy-chat-studio.css?v=6">\n</head>');
+const version=s=>s.replace(/ui-chat\.js\?v=([^"' ]+)/,'ui-chat.js?v=$1-studio-figures1-nerd2-no-caps-outline2-chapters3-projectslides1');
 await writeFile(html,version(page));
-worker=once(worker,"  'index.html',","  'index.html',\n"+assets.map(a=>"  '"+a+"?v=5',").join('\n'));
-await writeFile(sw,version(worker).replace(/(const CACHE_NAME = '[^']+)/,'$1-studio-figures1-nerd2-no-caps-outline2-chapters3'));
+worker=once(worker,"  'index.html',","  'index.html',\n"+assets.map(a=>"  '"+a+"?v=6',").join('\n'));
+await writeFile(sw,version(worker).replace(/(const CACHE_NAME = '[^']+)/,'$1-studio-figures1-nerd2-no-caps-outline2-chapters3-projectslides1'));

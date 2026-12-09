@@ -25,3 +25,79 @@
 
 #monofy-presentation-notes h3{margin-top:.7rem;font-weight:700}
 #monofy-presentation-notes p{margin:.25rem 0 .7rem;white-space:pre-wrap}
+
+/* The editor chrome stays dark; existing slide palettes remain per project. */
+#tab-slides.monofy-slide-studio{
+  --ms-bg:#111117;--ms-panel:#1d1c27;--ms-border:#393648;--ms-text:#f6f3ff;--ms-muted:#c0b9d2;--ms-accent:#bfb0ff;
+  background:radial-gradient(ellipse at 52% 30%,#222034 0,transparent 62%),var(--ms-bg);
+  color:var(--ms-text);color-scheme:dark;backdrop-filter:none;overflow-x:hidden;
+  padding:clamp(.6rem,2vw,1.7rem) clamp(.6rem,2.2vw,2rem) calc(5.5rem + env(safe-area-inset-bottom));
+  z-index:65;
+}
+body.monofy-slides-active #main-dock-zone,body.monofy-slides-active #hub-focus-back{display:none!important}
+#tab-slides .ms-top,#tab-slides .ms-toolbar,#tab-slides .ms-pages,#tab-slides .ms-side{
+  background:var(--ms-panel);border:1px solid var(--ms-border);border-radius:1.05rem;color:var(--ms-muted);
+}
+#tab-slides .ms-top h2{font-size:1.1rem;letter-spacing:-.025em;font-weight:800;color:var(--ms-text)}
+#slide-project-title{font-size:.75rem;color:var(--ms-muted);max-width:min(60vw,320px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-slides .ms-top>button,#tab-slides .ms-top>div>button,#tab-slides .ms-toolbar button,#tab-slides .ms-toolbar select,#tab-slides .ms-toolbar label{
+  color:var(--ms-text);border-color:var(--ms-border);background-color:#2b283a
+}
+#tab-slides .ms-top #slide-theme-picker button{border-color:var(--ms-border)}
+#tab-slides #btn-generate-slides-ai,#tab-slides .ms-toolbar button[title="Adicionar slide"]{background:#6043c6;border-color:#735ce2}
+#tab-slides :is(#slides-style-menu,#slides-export-menu,#slide-add-menu){background:#262334;border-color:var(--ms-border);color:var(--ms-text);max-width:calc(100vw - 2rem)}
+#tab-slides :is(#slides-style-menu,#slides-export-menu,#slide-add-menu) :is(button,p,label){color:var(--ms-text)}
+#tab-slides :is(#slides-style-menu,#slides-export-menu,#slide-add-menu) :is(button,label){background:#302b42}
+#tab-slides :is(#slides-style-menu,#slides-export-menu,#slide-add-menu) :is(button,label):hover,
+#tab-slides :is(.ms-top,.ms-toolbar,.ms-side,.ms-views) button:hover{background-color:#3b3155}
+#slides-editor-body:not(.hidden-state){display:grid;grid-template-columns:9rem minmax(0,1fr) 10rem;align-items:start}
+.ms-pages,.ms-side{min-width:0;padding:.65rem}
+.ms-label{display:block;padding:.15rem .3rem .65rem;font-size:.72rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--ms-muted)}
+#slides-thumb-list{display:grid;gap:.55rem;max-height:65dvh;overflow:auto;padding:2px}
+.slide-thumb{display:block;width:100%;min-width:0;border:2px solid transparent;border-radius:.65rem;overflow:hidden;background:#282437;color:var(--ms-text);cursor:pointer}
+.slide-thumb[aria-pressed="true"]{border-color:var(--ms-accent);background:#443369}
+.ms-page-num{padding:3px;font-size:11px}
+.ms-stage{min-width:0}
+#slide-canvas-wrap{box-shadow:0 16px 46px #0006;border-radius:.65rem}
+#slide-canvas-wrap .slide-drag-wrap:hover,#slide-canvas-wrap .slide-drag-wrap:focus-within{outline:1px solid #9c80ff;outline-offset:2px}
+#slide-canvas-wrap .slide-drag-handle{visibility:hidden;touch-action:none;top:1px!important;left:1px!important}
+#slide-canvas-wrap .slide-drag-wrap:hover .slide-drag-handle,#slide-canvas-wrap .slide-drag-wrap:focus-within .slide-drag-handle,#slide-canvas-wrap .ms-object-selected .slide-drag-handle{visibility:visible}
+#slide-canvas-wrap .ms-object-selected{outline:2px solid #9c80ff;outline-offset:2px}
+.ms-object{position:absolute;z-index:4;line-height:0}
+.ms-object img,.ms-object-target{display:block;width:100%;border:0;background:none;padding:0}
+.ms-object-target{cursor:pointer}
+.ms-views{position:fixed;bottom:calc(.65rem + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:80;display:flex;gap:.25rem;
+  padding:.35rem;background:#252134f0;border:1px solid #49405e;border-radius:999px;box-shadow:0 6px 32px #0008;backdrop-filter:blur(14px)}
+#tab-slides .ms-button{display:flex;gap:.4rem;align-items:center;justify-content:center;min-height:40px;white-space:nowrap;padding:.4rem .65rem;border-radius:.7rem;font-size:.8rem;font-weight:700;color:var(--ms-text)}
+#tab-slides .ms-button svg{width:16px;height:16px;flex:none}
+#tab-slides .ms-views button{border-radius:999px}
+#tab-slides .ms-views button[aria-current]{background:#4c3878}
+#ms-object-controls{display:grid;gap:.5rem;margin-top:.55rem;border-top:1px solid var(--ms-border);padding-top:.55rem;font-size:.75rem}
+#ms-object-controls label{display:flex;align-items:center;min-width:0;gap:.35rem}
+#ms-object-controls input[type=range]{min-width:0;width:100%;accent-color:#a692fa}
+#ms-object-controls input[type=color]{width:2rem;height:1.7rem}
+#tab-slides .ms-stage>p,#tab-slides #slides-empty-state{color:var(--ms-muted)}
+#monofy-graphics,#monofy-presentation-notes{background:#1e1b2b;color:#f6f3ff;border-color:#49405e;color-scheme:dark}
+#monofy-graphics header button,#monofy-presentation-notes header button,#monofy-graphics-grid button{background:#312a45;color:#f6f3ff}
+#monofy-graphics-grid button:hover{background:#42345e}
+@media(max-width:1000px){
+  #slides-editor-body:not(.hidden-state){display:flex;flex-direction:column;align-items:stretch;gap:.8rem}
+  .ms-pages{order:3}
+  #slides-thumb-list{display:flex;max-height:none}
+  .slide-thumb{flex:0 0 6.5rem}
+  .ms-side{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+  .ms-side .ms-label{padding:0 .4rem}
+  #ms-object-controls{display:flex;align-items:center;flex-wrap:wrap;margin:0;padding:0;border:0}
+  #ms-object-controls input[type=range]{width:5.5rem}
+}
+@media(max-width:540px){
+  #tab-slides .ms-top{gap:.45rem;padding:.6rem}
+  #slides-style-menu{left:auto;right:0}
+  #tab-slides .ms-toolbar{gap:.3rem}
+}
+@media(pointer:coarse){#slide-canvas-wrap .slide-drag-wrap:not(.ms-object) .slide-drag-handle{visibility:visible;opacity:.65}}
+@media print{#tab-slides.monofy-slide-studio{display:none!important}}
+#tab-slides .ms-first{background:#6043c6}
+#tab-slides .ms-top h2{margin:0}
+#tab-slides .ms-views{max-width:calc(100vw - 1rem)}
+@media(max-width:375px){#tab-slides .ms-views .ms-button{padding-inline:.45rem;font-size:.74rem}}

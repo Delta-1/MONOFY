@@ -85,7 +85,7 @@
             azul:   { name: 'Azul Acadêmico',     accent: '#16215c', bar: '#0f2a6b', bg: '#eef2f9', text: '#0f172a', light: '#ffffff' },
             verde:  { name: 'Verde',               accent: '#064e3b', bar: '#065f46', bg: '#eefcf4', text: '#0f172a', light: '#ffffff' },
             bordo:  { name: 'Vermelho/Bordô',       accent: '#5c1414', bar: '#7f1d1d', bg: '#fdf2f2', text: '#1f1f1f', light: '#ffffff' },
-            escuro: { name: 'Escuro/Minimalista',   accent: '#0b0f19', bar: '#000000', bg: '#111827', text: '#f1f5f9', light: '#e2e8f0' }
+            escuro: { name: 'Escuro/Minimalista',   accent: '#c4b5fd', bar: '#171229', bg: '#171426', text: '#f1f5f9', light: '#e2e8f0' }
         };
 
         // Campos da capa que o Assistente consegue perguntar um por um no chat guiado.
@@ -1307,17 +1307,17 @@
         </div>
 
         <!-- Tab: Slides (editor estilo Canva, gerado a partir da monografia) -->
-        <div id="tab-slides" class="hidden-state absolute inset-0 z-40 bg-slate-100/95 dark:bg-slate-900/95 backdrop-blur-2xl overflow-y-auto pt-6 pb-32 px-3 lg:px-6 custom-scrollbar">
-            <div class="max-w-7xl mx-auto">
+        <div id="tab-slides" class="monofy-slide-studio hidden-state absolute inset-0 z-40 bg-slate-100/95 dark:bg-slate-900/95 backdrop-blur-2xl overflow-y-auto pt-6 pb-32 px-3 lg:px-6 custom-scrollbar">
+            <div class="ms-workspace max-w-7xl mx-auto">
                 <!-- Barra superior: temas, logo, gerar IA, exportar.
                      Precisa de "relative z-20": o backdrop-blur cria um stacking context próprio,
                      então sem um z-index explícito aqui o menu "Exportar" (z-50, mas só dentro
                      desse contexto) acabava pintado atrás do canvas do slide, que vem depois no
                      HTML e também não tinha z-index. -->
-                <div class="relative z-40 bg-white/80 dark:bg-slate-850/80 backdrop-blur rounded-2xl shadow border border-white/40 dark:border-slate-700 p-3 lg:p-4 mb-4 flex flex-wrap items-center gap-3">
+                <div class="ms-top relative z-40 bg-white/80 dark:bg-slate-850/80 backdrop-blur rounded-2xl shadow border border-white/40 dark:border-slate-700 p-3 lg:p-4 mb-4 flex flex-wrap items-center gap-3">
                     <div class="flex items-center gap-2">
                         <i data-lucide="presentation" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
-                        <h2 class="font-extrabold text-slate-800 dark:text-white text-sm lg:text-base">Slides da Apresentação</h2>
+                        <div><h2>Estúdio de slides</h2><p id="slide-project-title">Mesmo projeto</p></div>
                     </div>
 
                     <div class="flex items-center gap-1.5" id="slide-theme-picker"></div>
@@ -1383,22 +1383,23 @@
                 <div id="slides-empty-state" class="hidden-state text-center py-20 text-slate-400 dark:text-slate-500">
                     <i data-lucide="presentation" class="w-14 h-14 mx-auto mb-3 opacity-40"></i>
                     <p class="font-semibold">Ainda não há slides.</p>
-                    <p class="text-sm">Clique em "Gerar com IA" para criar a apresentação a partir do seu projeto <b>ou de outro arquivo</b> (PDF, Word, texto), ou adicione slides manualmente.</p>
+                    <p class="text-sm">Crie slides a partir desta monografia, importe um arquivo ou comece do zero.</p>
+                    <button type="button" class="ms-button ms-first mx-auto mt-3" onclick="addSlide('cover')"><i data-lucide="plus"></i> Adicionar a capa</button>
                 </div>
 
                 <div id="slides-editor-body" class="hidden-state flex flex-col lg:flex-row gap-4">
                     <!-- Lista de miniaturas -->
-                    <div id="slides-thumb-list" class="flex lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto lg:w-44 lg:max-h-[70vh] pb-2 lg:pb-0 shrink-0"></div>
+                    <aside class="ms-pages" aria-label="Páginas da apresentação"><span class="ms-label">Páginas</span><div id="slides-thumb-list"></div></aside>
 
                     <!-- Canvas principal editável -->
-                    <div class="flex-1 flex flex-col items-center gap-3">
+                    <div class="ms-stage flex-1 flex flex-col items-center gap-3">
                         <div id="slide-canvas-wrap" class="w-full max-w-3xl"></div>
 
                         <!-- Barra de ferramentas de edição do slide (abaixo do editor).
                              relative z-30: sem z-index, o backdrop-blur criava um stacking context
                              próprio e o menu "+ Slide" (que abre pra cima, sobre o canvas) ficava
                              pintado atrás do conteúdo do slide. -->
-                        <div class="relative z-30 w-full max-w-3xl bg-white/85 dark:bg-slate-850/85 backdrop-blur rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm px-2 py-2 flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                        <div class="ms-toolbar relative z-30 w-full max-w-3xl bg-white/85 dark:bg-slate-850/85 backdrop-blur rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm px-2 py-2 flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                             <!-- Adicionar slide por tipo -->
                             <div class="relative">
                                 <button onclick="document.getElementById('slide-add-menu').classList.toggle('hidden-state')" type="button" title="Adicionar slide" class="flex items-center gap-1 px-2.5 py-2 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Slide <i data-lucide="chevron-down" class="w-3 h-3"></i></button>
@@ -1440,10 +1441,26 @@
                             <div class="w-px h-6 bg-slate-300 dark:bg-slate-600 mx-0.5"></div>
                             <button onclick="aiImproveSlide()" id="btn-improve-slide" type="button" title="Melhorar o texto deste slide com IA" class="flex items-center gap-1 px-2.5 py-2 rounded-lg bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 font-bold hover:bg-teal-100 dark:hover:bg-teal-900/40"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Melhorar</button>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Clique no título ou no texto do slide para editar diretamente.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Clique no texto para editar. Selecione um elemento para mover, redimensionar ou mudar a cor.</p>
                     </div>
+                    <aside class="ms-side" aria-label="Ferramentas de elementos">
+                        <span class="ms-label">Design</span>
+                        <button type="button" class="ms-button" onclick="monofyPresentation.elements()"><i data-lucide="shapes"></i> Elementos</button>
+                        <div id="ms-object-controls" class="hidden-state">
+                            <span id="ms-object-name"></span>
+                            <label>Tamanho <input type="range" min="12" max="55" id="ms-object-size" onchange="monofyPresentation.resize(this.value)"></label>
+                            <label>Cor <input type="color" id="ms-object-color" onchange="monofyPresentation.recolor(this.value)"></label>
+                            <button type="button" class="ms-button" onclick="monofyPresentation.removeObject()" aria-label="Remover elemento"><i data-lucide="trash-2"></i> Remover</button>
+                        </div>
+                    </aside>
                 </div>
             </div>
+            <nav class="ms-views" aria-label="Vistas do projeto">
+                <button type="button" class="ms-button" aria-label="Início" title="Início" onclick="goToHub()"><i data-lucide="home"></i></button>
+                <button type="button" class="ms-button" onclick="switchTab('generator')"><i data-lucide="file-text"></i> Monografia</button>
+                <button type="button" class="ms-button" aria-current="page" onclick="switchTab('slides')"><i data-lucide="presentation"></i> Slides</button>
+                <button type="button" class="ms-button" onclick="monofyPresentation.chat()"><i data-lucide="message-circle"></i> Uí</button>
+            </nav>
         </div>
 
         <!-- Área oculta usada apenas durante a impressão dos slides em PDF -->
@@ -4665,7 +4682,7 @@ ${original}`;
         function restoreSlideBundle(doc) {
             state.slides = Array.isArray(doc && doc.slides) ? doc.slides : [];
             state.activeSlideId = state.slides.length ? state.slides[0].id : null;
-            if (doc && doc.slideTheme) state.slideTheme = doc.slideTheme;
+            state.slideTheme = SLIDE_THEMES[doc?.slideTheme] ? doc.slideTheme : 'escuro';
             if (doc) {
                 state.slideLogoBase64 = doc.slideLogoBase64 || '';
                 state.slideLogoTopBase64 = doc.slideLogoTopBase64 || '';
@@ -4748,6 +4765,8 @@ ${original}`;
         });
 
         function renderSlidesTab() {
+            const project=monofyCurrentHistoryEntry();
+            document.getElementById('slide-project-title').textContent=project?.title||'Apresentação sem título';
             renderSlideThemePicker();
             const costLabel = document.getElementById('slides-ai-cost-label');
             if (costLabel) costLabel.textContent = `${AI_COST_SLIDES_FILE}–${AI_COST_SLIDES}`;
@@ -4761,17 +4780,17 @@ ${original}`;
                 state.activeSlideId = state.slides[0].id;
             }
 
-            const theme = SLIDE_THEMES[state.slideTheme];
+            const theme = SLIDE_THEMES[state.slideTheme] || SLIDE_THEMES.escuro;
             const thumbList = document.getElementById('slides-thumb-list');
             thumbList.innerHTML = state.slides.map((s, i) => `
-                <div onclick="selectSlide('${s.id}')" class="slide-thumb shrink-0 w-28 lg:w-full cursor-pointer rounded-lg overflow-hidden border-2 ${s.id === state.activeSlideId ? 'border-indigo-500' : 'border-transparent'} shadow bg-white">
+                <button type="button" onclick="selectSlide('${s.id}')" aria-label="Slide ${i+1}" aria-pressed="${s.id === state.activeSlideId}" class="slide-thumb">
                     <div class="slide-thumb-frame" style="width:100%; aspect-ratio:16/9; overflow:hidden; position:relative;">
                         <div class="slide-thumb-inner" style="width:400px; height:225px; transform-origin: top left; pointer-events:none;">
                             ${renderSlideMarkup(s, theme, false)}
                         </div>
                     </div>
-                    <div class="text-[10px] text-center py-0.5 bg-slate-700 text-white font-semibold">${i + 1}</div>
-                </div>
+                    <div class="ms-page-num">${i + 1}</div>
+                </button>
             `).join('');
             // O scale fixo anterior assumia uma largura de miniatura específica; como o
             // container muda de tamanho entre celular (w-28) e desktop (lg:w-full), o slide
@@ -4800,6 +4819,7 @@ ${original}`;
             if (logoBottomSizeInput) logoBottomSizeInput.value = state.slideLogoSize || 36;
             const textScaleInput = document.getElementById('slide-text-scale');
             if (textScaleInput) textScaleInput.value = state.slideTextScale || 100;
+            window.monofyPresentation?.syncObjects();
             lucide.createIcons();
         }
 
@@ -4837,18 +4857,20 @@ ${original}`;
                 <i data-lucide="graduation-cap" style="width:55%; height:55%; color:${theme.accent};"></i>
             </div>`;
             const bottomBar = `<div style="position:absolute; left:0; right:0; bottom:0; height:11%; background:${theme.bar}; display:flex; align-items:center; justify-content:center; z-index:1;">${logo}</div>`;
-            const imageInner = s.image ? `<img src="${s.image}" style="width:100%; max-height:32vh; object-fit:contain; border-radius:6px; box-shadow:0 6px 16px -6px rgba(0,0,0,.35); pointer-events:none;">` : '';
-            const image = s.image ? slideFieldWrap(s, 'image', { x: 62, y: 6, w: 32 }, editable, imageInner) : '';
+            const imageInner = s.image ? `<img src="${s.image}" style="width:100%; max-height:30cqw; object-fit:contain; border-radius:6px; pointer-events:none;">` : '';
+            const image = s.image ? slideFieldWrap(s, 'image', { x: 63, y: 24, w: 30 }, editable, imageInner) : '';
+            const objects=window.monofyPresentation?.objectMarkup(s,editable)||'';
             const logoTopSize = state.slideLogoTopSize || 34;
             const textScaleVar = `--slide-text-scale:${(state.slideTextScale || 100) / 100};`;
 
             if (s.type === 'cover') {
-                const headingInner = `<div ${ce} ${editAttrs} data-field="heading" style="text-align:center; font-size:calc(var(--slide-text-scale,1) * clamp(14px,3.4vw,30px)); font-weight:800; color:${theme.accent}; outline:none;">${escapeHtml(s.heading || '')}</div>`;
-                const studentsInner = `<div style="text-align:left; font-size:calc(var(--slide-text-scale,1) * clamp(8px,1.3vw,12px)); color:${theme.text};"><b>DISCENTES:</b><br><span ${ce} ${editAttrs} data-field="students" style="outline:none;">${escapeHtml(s.students || '')}</span></div>`;
-                const professorInner = `<div style="text-align:right; font-size:calc(var(--slide-text-scale,1) * clamp(8px,1.3vw,12px)); color:${theme.text};"><b>DOCENTE:</b><br><span ${ce} ${editAttrs} data-field="professor" style="outline:none;">${escapeHtml(s.professor || '')}</span></div>`;
-                return `<div class="slide-canvas-box" style="position:relative; width:100%; height:100%; background:${bg}; font-family:'Times New Roman', serif; box-sizing:border-box; ${textScaleVar}">
+                const headingInner = `<div ${ce} ${editAttrs} data-field="heading" style="text-align:center; font-size:calc(var(--slide-text-scale,1) * 4.8cqw); font-weight:800; color:${theme.accent}; outline:none;">${escapeHtml(s.heading || '')}</div>`;
+                const studentsInner = `<div style="text-align:left; font-size:calc(var(--slide-text-scale,1) * 1.85cqw); color:${theme.text};"><b>DISCENTES:</b><br><span ${ce} ${editAttrs} data-field="students" style="outline:none;">${escapeHtml(s.students || '')}</span></div>`;
+                const professorInner = `<div style="text-align:right; font-size:calc(var(--slide-text-scale,1) * 1.85cqw); color:${theme.text};"><b>DOCENTE:</b><br><span ${ce} ${editAttrs} data-field="professor" style="outline:none;">${escapeHtml(s.professor || '')}</span></div>`;
+                return `<div class="slide-canvas-box" style="position:relative; width:100%; height:100%; background:${bg}; font-family:Arial, sans-serif; container-type:inline-size; box-sizing:border-box; ${textScaleVar}">
                     ${watermark}
                     ${image}
+                    ${objects}
                     <div style="position:absolute; top:6%; left:6%; z-index:1;">${state.slideLogoTopBase64 ? `<img src="${state.slideLogoTopBase64}" style="max-height:${logoTopSize}px; max-width:${logoTopSize * 4.1}px; object-fit:contain;">` : ''}</div>
                     ${slideFieldWrap(s, 'heading', { x: 10, y: 40, w: 80 }, editable, headingInner)}
                     ${slideFieldWrap(s, 'students', { x: 6, y: 80, w: 42 }, editable, studentsInner)}
@@ -4857,10 +4879,11 @@ ${original}`;
             }
 
             if (s.type === 'closing') {
-                const headingInner = `<div ${ce} ${editAttrs} data-field="heading" style="text-align:center; font-size:calc(var(--slide-text-scale,1) * clamp(14px,3vw,26px)); font-weight:800; color:${theme.accent}; outline:none;">${escapeHtml(s.heading || '')}</div>`;
-                return `<div class="slide-canvas-box" style="position:relative; width:100%; height:100%; background:${bg}; font-family:'Times New Roman', serif; box-sizing:border-box; ${textScaleVar}">
+                const headingInner = `<div ${ce} ${editAttrs} data-field="heading" style="text-align:center; font-size:calc(var(--slide-text-scale,1) * 4.4cqw); font-weight:800; color:${theme.accent}; outline:none;">${escapeHtml(s.heading || '')}</div>`;
+                return `<div class="slide-canvas-box" style="position:relative; width:100%; height:100%; background:${bg}; font-family:Arial, sans-serif; container-type:inline-size; box-sizing:border-box; ${textScaleVar}">
                     ${watermark}
                     ${image}
+                    ${objects}
                     ${slideFieldWrap(s, 'heading', { x: 10, y: 40, w: 80 }, editable, headingInner)}
                     ${bottomBar}
                 </div>`;
@@ -4869,11 +4892,12 @@ ${original}`;
             // content / conclusion / references
             const headingAlign = s.type === 'conclusion' ? 'center' : 'left';
             const bodyWidth = s.image ? 56 : 86;
-            const headingInner = `<div ${ce} ${editAttrs} data-field="heading" style="text-align:${headingAlign}; font-size:calc(var(--slide-text-scale,1) * clamp(13px,2.6vw,22px)); font-weight:800; ${s.type === 'conclusion' ? 'text-transform:uppercase;' : ''} color:${theme.accent}; outline:none;">${escapeHtml(s.heading || '')}</div>`;
-            const bodyInner = `<div ${ce} ${editAttrs} data-field="body" style="font-size:calc(var(--slide-text-scale,1) * clamp(9px,1.5vw,13px)); line-height:1.4; color:${theme.text}; outline:none; white-space:pre-wrap;">${escapeHtml(s.body || '')}</div>`;
-            return `<div class="slide-canvas-box" style="position:relative; width:100%; height:100%; background:${bg}; font-family:'Times New Roman', serif; box-sizing:border-box; overflow:hidden; ${textScaleVar}">
+            const headingInner = `<div ${ce} ${editAttrs} data-field="heading" style="text-align:${headingAlign}; font-size:calc(var(--slide-text-scale,1) * 3.8cqw); font-weight:800; ${s.type === 'conclusion' ? 'text-transform:uppercase;' : ''} color:${theme.accent}; outline:none;">${escapeHtml(s.heading || '')}</div>`;
+            const bodyInner = `<div ${ce} ${editAttrs} data-field="body" style="font-size:calc(var(--slide-text-scale,1) * 2.3cqw); line-height:1.4; color:${theme.text}; outline:none; white-space:pre-wrap;">${escapeHtml(s.body || '')}</div>`;
+            return `<div class="slide-canvas-box" style="position:relative; width:100%; height:100%; background:${bg}; font-family:Arial, sans-serif; container-type:inline-size; box-sizing:border-box; overflow:hidden; ${textScaleVar}">
                 ${watermark}
                 ${image}
+                    ${objects}
                 ${slideFieldWrap(s, 'heading', { x: 7, y: 6, w: 86 }, editable, headingInner)}
                 ${slideFieldWrap(s, 'body', { x: 7, y: 20, w: bodyWidth }, editable, bodyInner)}
                 ${bottomBar}
@@ -4898,12 +4922,13 @@ ${original}`;
             };
             document.addEventListener('pointermove', onSlideFieldDragMove);
             document.addEventListener('pointerup', onSlideFieldDragEnd);
+            document.addEventListener('pointercancel', onSlideFieldDragEnd);
         }
         function onSlideFieldDragMove(e) {
             if (!_slideDrag) return;
             const { wrap, containerRect, offsetX, offsetY } = _slideDrag;
-            const x = Math.max(0, Math.min(94, ((e.clientX - containerRect.left - offsetX) / containerRect.width) * 100));
-            const y = Math.max(0, Math.min(94, ((e.clientY - containerRect.top - offsetY) / containerRect.height) * 100));
+            const x = Math.max(0, Math.min(100 - wrap.offsetWidth / containerRect.width * 100, ((e.clientX - containerRect.left - offsetX) / containerRect.width) * 100));
+            const y = Math.max(0, Math.min(100 - wrap.offsetHeight / containerRect.height * 100, ((e.clientY - containerRect.top - offsetY) / containerRect.height) * 100));
             wrap.style.left = x + '%';
             wrap.style.top = y + '%';
             _slideDrag.lastX = x;
@@ -4912,14 +4937,17 @@ ${original}`;
         function onSlideFieldDragEnd() {
             document.removeEventListener('pointermove', onSlideFieldDragMove);
             document.removeEventListener('pointerup', onSlideFieldDragEnd);
+            document.removeEventListener('pointercancel', onSlideFieldDragEnd);
             if (!_slideDrag) return;
             const { slideId, key, lastX, lastY, handle } = _slideDrag;
             if (handle) handle.classList.remove('dragging');
             if (lastX !== undefined) {
                 const s = state.slides.find(x => x.id === slideId);
                 if (s) {
-                    if (!s.pos) s.pos = {};
-                    s.pos[key] = { x: lastX, y: lastY };
+                    if (!window.monofyPresentation?.moveObject(s,key,lastX,lastY)) {
+                        if (!s.pos) s.pos = {};
+                        s.pos[key] = { x: lastX, y: lastY };
+                    }
                     saveSlidesState();
                 }
             }
@@ -5411,33 +5439,34 @@ El campo "body" debe ser texto simple corto (puedes usar saltos de línea con \\
                 }
 
                 if (slideImages[s.id]) {
-                    const ip = toIn(s, 'image', { x: 62, y: 6, w: 32 });
+                    const ip = toIn(s, 'image', { x: 63, y: 24, w: 30 });
                     slide.addImage({ data: slideImages[s.id], x: ip.x, y: ip.y, w: ip.w, h: ip.w * 0.7, sizing: { type: 'contain', w: ip.w, h: ip.w * 0.7 } });
                 }
 
+                window.monofyPresentation?.exportObjects(s,slide,PW,PH);
                 if (s.type === 'cover') {
                     if (logoTop) {
                         const lw = 1.3 * logoTopScale, lh = 0.5 * logoTopScale;
                         slide.addImage({ data: logoTop, x: 0.4, y: 0.3, w: lw, h: lh, sizing: { type: 'contain', w: lw, h: lh } });
                     }
                     const hp = toIn(s, 'heading', { x: 10, y: 40, w: 80 });
-                    slide.addText(s.heading || '', { x: hp.x, y: hp.y, w: hp.w, h: 1.4, align: 'center', bold: true, fontSize: 28 * textScale, color: theme.accent.replace('#', ''), fontFace: 'Times New Roman' });
+                    slide.addText(s.heading || '', { x: hp.x, y: hp.y, w: hp.w, h: 1.4, align: 'center', bold: true, fontSize: 28 * textScale, color: theme.accent.replace('#', ''), fontFace: 'Arial' });
                     const sp = toIn(s, 'students', { x: 6, y: 80, w: 42 });
-                    slide.addText(`DISCENTES:\n${s.students || ''}`, { x: sp.x, y: sp.y, w: sp.w, h: 0.9, fontSize: 10 * textScale, color: theme.text.replace('#', ''), fontFace: 'Times New Roman' });
+                    slide.addText(`DISCENTES:\n${s.students || ''}`, { x: sp.x, y: sp.y, w: sp.w, h: 0.9, fontSize: 10 * textScale, color: theme.text.replace('#', ''), fontFace: 'Arial' });
                     const pp = toIn(s, 'professor', { x: 52, y: 80, w: 42 });
-                    slide.addText(`DOCENTE:\n${s.professor || ''}`, { x: pp.x, y: pp.y, w: pp.w, h: 0.9, align: 'right', fontSize: 10 * textScale, color: theme.text.replace('#', ''), fontFace: 'Times New Roman' });
+                    slide.addText(`DOCENTE:\n${s.professor || ''}`, { x: pp.x, y: pp.y, w: pp.w, h: 0.9, align: 'right', fontSize: 10 * textScale, color: theme.text.replace('#', ''), fontFace: 'Arial' });
                 } else if (s.type === 'closing') {
                     const hp = toIn(s, 'heading', { x: 10, y: 40, w: 80 });
-                    slide.addText(s.heading || '', { x: hp.x, y: hp.y, w: hp.w, h: 1.5, align: 'center', valign: 'middle', bold: true, fontSize: 24 * textScale, color: theme.accent.replace('#', ''), fontFace: 'Times New Roman' });
+                    slide.addText(s.heading || '', { x: hp.x, y: hp.y, w: hp.w, h: 1.5, align: 'center', valign: 'middle', bold: true, fontSize: 24 * textScale, color: theme.accent.replace('#', ''), fontFace: 'Arial' });
                 } else {
                     const hp = toIn(s, 'heading', { x: 7, y: 6, w: 86 });
                     slide.addText(s.heading || '', {
                         x: hp.x, y: hp.y, w: hp.w, h: 0.8, bold: true, fontSize: 20 * textScale,
                         align: s.type === 'conclusion' ? 'center' : 'left',
-                        color: theme.accent.replace('#', ''), fontFace: 'Times New Roman'
+                        color: theme.accent.replace('#', ''), fontFace: 'Arial'
                     });
                     const bp = toIn(s, 'body', { x: 7, y: 20, w: s.image ? 56 : 86 });
-                    slide.addText(s.body || '', { x: bp.x, y: bp.y, w: bp.w, h: 3.5, fontSize: 14 * textScale, color: theme.text.replace('#', ''), fontFace: 'Times New Roman', valign: 'top' });
+                    slide.addText(s.body || '', { x: bp.x, y: bp.y, w: bp.w, h: 3.5, fontSize: 14 * textScale, color: theme.text.replace('#', ''), fontFace: 'Arial', valign: 'top' });
                 }
             });
 
@@ -5480,6 +5509,7 @@ El campo "body" debe ser texto simple corto (puedes usar saltos de línea con \\
                 return;
             }
 
+            document.body.classList.toggle('monofy-slides-active', tabId === 'slides');
             const allTabs = ['generator', 'slides', 'profile', 'settings', 'credits', 'myprofile', 'admin', 'lab', 'network'];
             allTabs.forEach(t => {
                 const btn = document.getElementById(`dock-tab-${t}`);

@@ -82,12 +82,12 @@
 
     // Card "Editor de trabalhos": abre o editor com o trabalho atual/último.
     // Se for conta nova (sem modelo escolhido ainda), dispara o seletor de modelo.
-    window.hubOpenEditor = function hubOpenEditor() {
+    window.hubOpenEditor = function hubOpenEditor({tab='generator',skipOnboarding=false}={}) {
         exitFocus(); // editor completo = com dock e tudo
         hideHubShowApp();
         try {
-            if (typeof switchTab === 'function') switchTab('generator');
-            if (window.state && state.session && typeof maybeStartOnboardingFlow === 'function') {
+            if (typeof switchTab === 'function') switchTab(tab);
+            if (!skipOnboarding && window.state && state.session && typeof maybeStartOnboardingFlow === 'function') {
                 maybeStartOnboardingFlow(state.session);
             }
         } catch (_) {}
