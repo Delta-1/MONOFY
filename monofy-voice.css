@@ -115,3 +115,24 @@
 .muv-details .muv-compose{width:100%;}
 .muv-tools{display:flex;gap:.3rem;flex-wrap:wrap;}
 @media (max-height:535px){.muv-orb{width:clamp(4rem,22dvh,8rem);margin-bottom:.65rem;}.muv-scene{padding:.35rem;}.muv-timer{margin:.4rem 0 .15rem;}.muv-call-secondary{min-height:1.8rem;}.muv-actions button{min-height:3.3rem;}.muv-head{padding-block:.38rem;}.muv-details{inset-block-start:3.2rem;}}
+
+/* The call uses a familiar phone layout without copying a separate service. */
+.muv{--muv-bg:#111a18;--muv-panel:#1e2b27;--muv-line:#3b5149;--muv-text:#f3faf6;--muv-dim:#bfcec7;--muv-accent:#8ce3b2}
+.muv::backdrop{background:#101915}
+.muv .muv-head{background:#18241f}
+.muv .muv-orb{border-color:#9ce5ba77;box-shadow:0 0 0 8px #72c79722,0 16px 50px #0005}
+.muv[data-phase=connecting] .muv-orb{animation:muv-dial .95s ease-in-out infinite alternate}
+@keyframes muv-dial{from{box-shadow:0 0 0 5px #8ce3b21f}to{box-shadow:0 0 0 15px #8ce3b21f}}
+.muv .muv-actions{align-items:flex-end;gap:clamp(.4rem,3vw,1.6rem)}
+.muv .muv-actions>button{display:grid;place-items:center;gap:.25rem;min-width:clamp(76px,22vw,104px);min-height:64px;padding:.5rem .55rem;border-radius:1.05rem;font-size:.75rem;line-height:1.16;text-align:center;overflow-wrap:anywhere}
+.muv .muv-actions>button svg{width:22px;height:22px}
+.muv .muv-actions>[data-muv-close]{background:#aa292d;border-color:#e76a6c;color:white}
+.muv .muv-actions>[data-muv-mic][aria-pressed=true],.muv .muv-actions>[data-muv-audio][aria-pressed=true]{background:#254a3a;border-color:#77cd9d;color:#e1ffed}
+.muv .muv-actions>[data-muv-mic][aria-pressed=false]{background:var(--muv-panel);border-color:var(--muv-line)}
+.muv-draft{width:min(100%,42rem);margin:.6rem 0 0;padding:.55rem .7rem;border:1px solid var(--muv-line);border-radius:.7rem;background:#243a31;color:var(--muv-text)}
+.muv-draft>summary{cursor:pointer;font-size:.87rem;font-weight:700;outline-offset:3px}
+.muv-draft>p{white-space:pre-wrap}
+.muv-draft>h4{margin:.65rem 0 .18rem;font-size:.92rem}
+.muv-draft>button{margin:.4rem 0 .2rem;background:#315847}
+.muv-draft[open]>summary{margin-bottom:.55rem}
+@media(prefers-reduced-motion:reduce){.muv[data-phase=connecting] .muv-orb{animation:none}}
