@@ -40,10 +40,12 @@ const records=[];
 const api=makeUi(env,async (url,options)=>{
  const href=String(url), parsed=new URL(href);
  records.push({href,body:options.body?JSON.parse(options.body):null,method:options.method});
- if(parsed.hostname==='api.crossref.org')return Response.json({message:{items:[]}});
+ if(parsed.hostname==='api.crossref.org')return Response.json({message:{items:[{DOI:'10.1000/test-model',title:['Lipid metabolism in liver'],type:'journal-article',abstract:'Hepatic lipid metabolism regulates fatty acids.',author:[{given:'Test',family:'Reviewer'}],'published':{'date-parts':[[2020]]}}]}});
  if(parsed.hostname==='www.ebi.ac.uk')return Response.json({resultList:{result:[]}});
  if(parsed.hostname==='generativelanguage.googleapis.com'){
-  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Material de apoio',draft:{title:'Um trabalho',sections:[{heading:'Introdução',text:'Teste [S123] '+textWords},{heading:'Referências bibliográficas',text:'Referência inventada'}]}})}]}}]});
+  const cited=JSON.parse(options.body).contents[0].parts[0];
+  const verified=JSON.parse(cited.text).sourceRecords[0]?.id;
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Material de apoio',draft:{title:'Um trabalho',sections:[{heading:'Introdução',text:'Teste [S123] '+(verified?'['+verified+'] ':'')+textWords},{heading:'Referências bibliográficas',text:'Referência inventada'}]}})}]}}]});
  }
  if(parsed.pathname.endsWith('/monofy_app_ai'))return Response.json([{enabled:true,model:'gemini-2.5-flash',key_ciphertext:encrypted}]);
  if(parsed.pathname.endsWith('/monofy_app_admit_ai'))return Response.json('accepted');
@@ -86,6 +88,10 @@ test('actual bytes reach only configured provider; research gets scoped theme on
  assert.equal(prepared.draft.sections.length,1);
  assert.match(prepared.draft.sections[0].text,/\[fonte a verificar\]/);
  assert.doesNotMatch(prepared.draft.sections[0].text,/\[S123\]/);
+ assert.equal(res.value.sources.length,1);
+ assert.equal(res.value.sources[0].url,'https://doi.org/10.1000/test-model');
+ assert.equal(res.value.sources[0].cited,true);
+ assert(prepared.draft.sections[0].text.includes('['+res.value.sources[0].id+']'));
  assert(prepared.draft.sections[0].text.split(/\s+/).length>550);
  assert.equal(records.filter(r=>r.method==='DELETE').length,1);
 });
