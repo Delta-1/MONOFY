@@ -166,3 +166,51 @@ test('bad WAV stops before provider, sound without words never triggers a phanto
  assert(!quiet.calls.some(x=>x.url.includes('elevenlabs.io')));
  assert.equal(quiet.calls.filter(x=>x.method==='DELETE').length,1);
 });
+
+test('progressive voice uses one streaming synthesis and sends speech bytes before final audio',async()=>{
+ const configured=mock(),events=[],parts=[];
+ const fetcher=async(url,options)=>{
+  if(!String(url).includes('elevenlabs.io'))return configured.fetcher(url,options);
+  events.push('tts');
+  assert.match(String(url),/text-to-dialogue\/stream\?/);
+  assert.equal(JSON.parse(options.body).inputs[0].voice_id,voice);
+  let done=false;
+  return new Response(new ReadableStream({pull(controller){
+   if(!done){controller.enqueue(mp3);done=true;}
+   else{controller.enqueue(Uint8Array.of(1,2,3));controller.close();}
+  }}),{headers:{'content-type':'audio/mpeg'}});
+ };
+ const r={setHeader(){},status(s){assert.equal(s,200);return this;},write(t){const e=JSON.parse(t);events.push(e.type);parts.push(e);},end(t){const e=JSON.parse(t);events.push(e.type);parts.push(e);}};
+ await makeVoice(ttsEnv,fetcher)({method:'POST',headers,body:{...body,stream:true,progressiveAudio:true}},r);
+ assert.deepEqual(events,['answer','tts','audio_chunk','audio_chunk','audio']);
+ assert.equal(Buffer.concat(parts.filter(x=>x.type==='audio_chunk').map(x=>Buffer.from(x.chunk,'base64'))).toString('base64'),parts.at(-1).audio);
+});
+test('a voice draft is real, scoped to the speech, and full mode requires explicit admin intent',async()=>{
+ const open={...ttsEnv,MONOFY_ACCOUNTS_OPEN:'true',MONOFY_ADULT_AI_AUDIENCE_READY:'true'};
+ const stranger={...identity,email:'reader@example.com'};
+ const configured=mock();
+ const candidate={
+  answer:'Preparei uma prévia para você revisar.',
+  draft:{title:'Metabolismo dos lipídios',sections:[
+   {heading:'Introdução',text:'O metabolismo dos lipídios pode ser estudado com artigos didáticos. [S42424]'},
+   {heading:'Bibliografia',text:'Autor inventado, 2012.'},
+   ...Array.from({length:8},(_,i)=>({heading:'Tópico '+(i+1),text:'Desenvolvimento real do texto para revisão.'}))
+  ]}
+ };
+ const spoken=async(transcript,acct=identity)=>{
+  const fetcher=async(url,opts)=>String(url).includes('generativelanguage.googleapis.com')
+   ?Response.json({candidates:[{content:{parts:[{text:JSON.stringify({...candidate,transcript})}]}}]})
+   :configured.fetcher(url,opts);
+  const request={method:'POST',headers:{...headers,cookie:SESSION+'='+seal(cfg.sessionKey,SESSION,acct)},body:{action:'audio-turn',audioBase64:wavFixture(),mimeType:'audio/wav',turns:[],audio:false}};
+  const r={setHeader(){},status(c){this.code=c;return this;},json(value){this.value=value;return this;}};
+  await makeVoice(open,fetcher)(request,r);
+  assert.equal(r.code,200);return r.value;
+ };
+ const admin=await spoken('Faça uma monografia completa sobre metabolismo dos lipídios.');
+ assert.equal(admin.draft.mode,'complete');assert.equal(admin.draft.sections.length,9);
+ assert(!admin.draft.sections.some(x=>x.heading==='Bibliografia'));
+ assert.match(admin.draft.sections[0].text,/\[referência a verificar\]/);
+ assert.equal((await spoken('Faça uma monografia completa sobre metabolismo dos lipídios.',stranger)).draft.mode,'guide');
+ assert.equal((await spoken('Escreva a introdução; eu não quero um trabalho completo.')).draft.mode,'guide');
+ assert.equal((await spoken('O que é uma monografia completa?')).draft,undefined);
+});
