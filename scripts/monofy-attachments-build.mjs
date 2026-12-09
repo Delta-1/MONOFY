@@ -51,9 +51,8 @@ if(oldMode<0||modeAfter<0)throw Error('Anexos Uí: modo de escrita mudou.');
 code=code.slice(0,oldMode)+[
  "    const writing=/\\b(?:ger[ae]\\w*|escrev\\w*|desenvolv\\w*|redij\\w*|elabor\\w*|quero|write|generate|draft)\\b/i.test(prior.at(-1)?.mensagem||'');",
  "    const admin=window.monofySharedAccount?.().admin===true;",
- "    const mode=admin&&(materials.completeTopic||explicitFull&&writing)?'complete':'guide';",
- "    if(mode==='complete'&&!materials.completeTopic&&!window.confirm('Gerar uma monografia completa agora? Conta ADM: créditos ilimitados, sem cobrança.'))return JSON.stringify({answer:'Tudo bem. Posso continuar no modo guia quando quiser.',draft:null});",
- "    if(mode==='complete'){fullWriting=true;refresh();}",
+ "    const mode=admin?'complete':'guide';",
+ "    if(mode==='complete'&&(materials.completeTopic||writing)){fullWriting=true;refresh();}",
  "",
 ].join('\n')+code.slice(modeAfter);
 code=code.replace("  let completeRequested=false;\n","");
@@ -97,6 +96,7 @@ code=once(code,openAnchor,[
 ].join('\n'));
 await writeFile(script,code);
 let page=once(once(await readFile(index,'utf8'),'</head>','<link rel="stylesheet" href="monofy-attachments.css?v=1">\n</head>'),'</body>','<script src="monofy-attachments.js?v=1"></script>\n</body>');
-await writeFile(index,page.replace(/ui-chat\.js\?v=([^"]+)/,'ui-chat.js?v=$1-attach1'));
+await writeFile(index,page.replace(/ui-chat\.js\?v=([^"]+)/,'ui-chat.js?v=$1-attach2'));
 const worker=once(await readFile(sw,'utf8'),"  'index.html',","  'index.html',\n  'monofy-attachments.js?v=1',\n  'monofy-attachments.css?v=1',");
-await writeFile(sw,worker.replace(/ui-chat\.js\?v=([^']+)/,"ui-chat.js?v=$1-attach1").replace(/(const CACHE_NAME = '[^']+)/,"$1-attach1"));
+await writeFile(sw,worker.replace(/ui-chat\.js\?v=([^']+)/,"ui-chat.js?v=$1-attach2").replace(/(const CACHE_NAME = '[^']+)/,"$1-attach2"));
+

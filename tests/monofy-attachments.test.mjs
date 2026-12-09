@@ -106,3 +106,13 @@ test('non-owner guide limits are enforced after model reply; attachment data not
  assert(!JSON.parse(gemini.contents[0].parts[0].text).generation);
  assert(JSON.parse(res.value.text).draft.sections[0].text.split(/\s+/).length<=550);
 });
+
+
+test('ADM cria integralmente sem palavra completa ou seleção manual; estudante continua restrito',()=>{
+ const input={turns:turn('Faça uma monografia sobre erosão de solos.')};
+ assert.equal(selectGeneration({mode:'guide'},input,{admin:true}).complete,true);
+ assert.equal(selectGeneration({mode:'guide'},input,{admin:false}).complete,false);
+ assert.equal(selectGeneration({mode:'complete'},{turns:turn('O que é erosão de solos?')},{admin:true}).complete,false);
+ assert.equal(selectGeneration({mode:'complete'},{turns:turn('Como fazer uma monografia sobre erosão de solos?')},{admin:true}).complete,false);
+ assert.equal(selectGeneration({mode:'guide'},{turns:turn('Quero uma monografia sobre erosão de solos.')},{admin:true}).complete,true);
+});
