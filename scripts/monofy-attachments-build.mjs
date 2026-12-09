@@ -3,6 +3,7 @@ for(const f of ['monofy-attachments.js','monofy-attachments.css'])await cp(f,'di
 const script='dist/ui-chat.js',index='dist/index.html',sw='dist/sw.js';
 const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Anexos Uí: '+a);return s.replace(a,()=>b);};
 let code=await readFile(script,'utf8');
+code=once(code,"const useShared=()=>window.monofySharedAccount?.().sharedAi===true;","const useShared=()=>{const account=window.monofySharedAccount?.();return account?.sharedAi===true||account?.signedIn===true&&account?.admin===true;};");
 code=once(code,"  function refresh(){", "  let attachments=null,completeFields=null,fullWriting=false;\n  function refresh(){\n    attachments?.sync();completeFields?.sync();");
 code=code.replace(/status\.textContent=busy\?([^:]+):hasKey\(\)/,"status.textContent=busy?(fullWriting?'Uí está desenvolvendo a monografia completa…':$1):hasKey()");
 code=once(code,"  async function ask(){\n    const message=cap(input.value,3500);",[
@@ -28,6 +29,12 @@ code=once(code,"      if(job===epoch&&error?.status===429){",[
  "      if(job===epoch&&(error?.attachmentCode||materials.attachments?.length&&[400,413,415].includes(error?.status))){",
  "        const msg=attachments?.error(error?.attachmentCode,error?.status)||'Não foi possível ler os anexos.';",
  "        add({role:'assistant',text:msg});",
+ "      }",
+ "      else if(job===epoch&&['draft_incomplete','incomplete','empty'].includes(error?.code)){",
+ "        add({role:'assistant',text:'Não consegui gerar o documento completo nesta tentativa. Nenhum roteiro foi entregue no lugar do trabalho. Tente enviar o pedido novamente.'});",
+ "      }",
+ "      else if(job===epoch&&['setup','disabled'].includes(error?.code)){",
+ "        add({role:'assistant',text:'A IA compartilhada não está disponível. Confira a configuração do Gemini no painel ADM para gerar o trabalho completo.'});",
  "      }",
  "      else if(job===epoch&&error?.status===429){",
 ].join('\n'));
@@ -60,7 +67,7 @@ code=once(code,"body:JSON.stringify({mode,turns:","body:JSON.stringify({mode,att
 code=once(code,"    if(!r.ok){const ex=new Error('shared');ex.status=r.status;throw ex;}",[
  "    if(!r.ok){",
  "      const ex=new Error('shared');ex.status=r.status;",
- "      if(materials.attachments?.length){try{const body=await r.json();if(/^attachment_[a-z_]+$/.test(body?.error||''))ex.attachmentCode=body.error;}catch{}}",
+ "      try{const body=await r.json();if(/^attachment_[a-z_]+$/.test(body?.error||''))ex.attachmentCode=body.error;ex.code=body?.error;}catch{}",
  "      throw ex;",
  "    }",
 ].join('\n'));
@@ -96,7 +103,7 @@ code=once(code,openAnchor,[
 ].join('\n'));
 await writeFile(script,code);
 let page=once(once(await readFile(index,'utf8'),'</head>','<link rel="stylesheet" href="monofy-attachments.css?v=1">\n</head>'),'</body>','<script src="monofy-attachments.js?v=1"></script>\n</body>');
-await writeFile(index,page.replace(/ui-chat\.js\?v=([^"]+)/,'ui-chat.js?v=$1-attach2'));
+await writeFile(index,page.replace(/ui-chat\.js\?v=([^"]+)/,'ui-chat.js?v=$1-attach3'));
 const worker=once(await readFile(sw,'utf8'),"  'index.html',","  'index.html',\n  'monofy-attachments.js?v=1',\n  'monofy-attachments.css?v=1',");
-await writeFile(sw,worker.replace(/ui-chat\.js\?v=([^']+)/,"ui-chat.js?v=$1-attach2").replace(/(const CACHE_NAME = '[^']+)/,"$1-attach2"));
+await writeFile(sw,worker.replace(/ui-chat\.js\?v=([^']+)/,"ui-chat.js?v=$1-attach3").replace(/(const CACHE_NAME = '[^']+)/,"$1-attach3"));
 

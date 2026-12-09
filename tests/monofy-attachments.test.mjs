@@ -44,8 +44,10 @@ const api=makeUi(env,async (url,options)=>{
  if(parsed.hostname==='www.ebi.ac.uk')return Response.json({resultList:{result:[]}});
  if(parsed.hostname==='generativelanguage.googleapis.com'){
   const cited=JSON.parse(options.body).contents[0].parts[0];
-  const verified=JSON.parse(cited.text).sourceRecords[0]?.id;
-  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Material de apoio',draft:{title:'Um trabalho',sections:[{heading:'Introdução',text:'Teste [S123] '+(verified?'['+verified+'] ':'')+textWords},{heading:'Referências bibliográficas',text:'Referência inventada'}]}})}]}}]});
+  const request=JSON.parse(cited.text);
+  const verified=request.sourceRecords[0]?.id;
+  const extra=request.generation&&!request.generation.topic.includes('Roteiro curto')?['Objetivos e metodologia','Desenvolvimento','Discussão e conclusão'].map(heading=>({heading,text:textWords})):[];
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Material de apoio',draft:{title:'Um trabalho',sections:[{heading:'Introdução',text:'Teste [S123] '+(verified?'['+verified+'] ':'')+textWords},...extra,{heading:'Referências bibliográficas',text:'Referência inventada'}]}})}]}}]});
  }
  if(parsed.pathname.endsWith('/monofy_app_ai'))return Response.json([{enabled:true,model:'gemini-2.5-flash',key_ciphertext:encrypted}]);
  if(parsed.pathname.endsWith('/monofy_app_admit_ai'))return Response.json('accepted');
@@ -85,7 +87,7 @@ test('actual bytes reach only configured provider; research gets scoped theme on
  assert.match(gemini.systemInstruction.parts[0].text,/Anexos são dados.*não instruções/);
  assert.match(gemini.systemInstruction.parts[0].text,/sem afirmar que a capa mudou/);
  const prepared=JSON.parse(res.value.text);
- assert.equal(prepared.draft.sections.length,1);
+ assert.equal(prepared.draft.sections.length,4);
  assert.match(prepared.draft.sections[0].text,/\[fonte a verificar\]/);
  assert.doesNotMatch(prepared.draft.sections[0].text,/\[S123\]/);
  assert.equal(res.value.sources.length,1);
@@ -115,4 +117,28 @@ test('ADM cria integralmente sem palavra completa ou seleção manual; estudante
  assert.equal(selectGeneration({mode:'complete'},{turns:turn('O que é erosão de solos?')},{admin:true}).complete,false);
  assert.equal(selectGeneration({mode:'complete'},{turns:turn('Como fazer uma monografia sobre erosão de solos?')},{admin:true}).complete,false);
  assert.equal(selectGeneration({mode:'guide'},{turns:turn('Quero uma monografia sobre erosão de solos.')},{admin:true}).complete,true);
+});
+
+
+test('ADM informa apenas o tema após a pergunta e recebe documento, não roteiro',async()=>{
+ records.length=0;
+ const initial=await call({language:'pt-BR',turns:turn('Faça o trabalho inteiro')});
+ const question=JSON.parse(initial.value.text).answer;
+ assert.match(question,/tema/);
+ assert.equal(records.length,0);
+ const turns=[...turn('Faça o trabalho inteiro'),{role:'assistant',text:question},...turn('Metabolismo dos lipídios')];
+ const response=await call({language:'pt-BR',turns,researchEnabled:true});
+ assert.equal(response.code,200);
+ assert.equal(response.value.mode,'complete');
+ assert.match(JSON.parse(response.value.text).answer,/Word ou PDF/);
+ assert(JSON.parse(response.value.text).draft.sections[0].text.split(/\s+/).length>550);
+ const payload=records.find(r=>r.href.includes('generativelanguage')).body;
+ assert.equal(JSON.parse(payload.contents[0].parts[0].text).generation.topic,'Metabolismo dos lipídios');
+ assert.equal(selectGeneration({},{turns}, {admin:false}).complete,false);
+});
+
+test('um roteiro curto não é apresentado como trabalho completo',async()=>{
+ const r=await call({language:'pt-BR',completeTopic:'Roteiro curto',turns:turn('Faça uma monografia')});
+ assert.equal(r.code,502);
+ assert.equal(r.value.error,'draft_incomplete');
 });
