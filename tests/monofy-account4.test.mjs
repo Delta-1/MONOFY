@@ -17,7 +17,14 @@ const call=async(h,{who,method='GET',body,origin=ORIGIN,query}={})=>{
 test('admin requires an owner session, ignores admin flag in user cookie, and never returns key',async()=>{
  let model, dbCalls=0;
  const router=async(url,opts)=>{
-  ++dbCalls;if(url.pathname.endsWith('/monofy_app_users'))return Response.json(Array.from({length:51},()=>({email:'member@example.invalid',display_name:'Test'})));
+  url=new URL(url);
+  if(url.hostname==='generativelanguage.googleapis.com'){
+   assert.equal(url.pathname,'/v1beta/models/gemini-test-model');
+   assert.equal(opts.headers['x-goog-api-key'],newKey);
+   return Response.json({name:'models/gemini-test-model',supportedGenerationMethods:['generateContent']});
+  }
+  ++dbCalls;if(url.pathname.endsWith('/rpc/monofy_app_admin_summary'))return Response.json(null);
+  if(url.pathname.endsWith('/monofy_app_users'))return Response.json(Array.from({length:51},()=>({email:'member@example.invalid',display_name:'Test'})));
   if(opts.method==='GET')return Response.json(model?[model]:[]);
   model=JSON.parse(opts.body);return new Response('',{status:201});
  };
@@ -30,7 +37,7 @@ test('admin requires an owner session, ignores admin flag in user cookie, and ne
  assert.equal(r.code,200);assert.equal(r.body.configured,true);assert.equal(r.body.hasMore,true);assert.equal(r.body.users.length,50);
  assert.notEqual(model.key_ciphertext,newKey);assert.equal(decryptKey(readConfig(cred),model.key_ciphertext),newKey);assert(!JSON.stringify(r.body).includes(model.key_ciphertext));assert(!JSON.stringify(r.body).includes(newKey));
  const disabled=await call(makeAdmin({...cred,MONOFY_ADULT_AI_AUDIENCE_READY:'false'},router),{who:asOwner,method:'POST',body:{enabled:true,model:'gemini-test-model',apiKey:newKey}});
- assert.equal(disabled.code,503);
+ assert.equal(disabled.code,422);assert.equal(disabled.body.error,'activation_not_ready');
  const ui=makeUi(cred,async(url,o)=>{
   if(String(url).includes('monofy_app_ai?'))return Response.json([model]);
   if(String(url).includes('monofy_app_admit_ai')){assert.equal(JSON.parse(o.body).p_subject,asMember.subject);return Response.json('accepted');}

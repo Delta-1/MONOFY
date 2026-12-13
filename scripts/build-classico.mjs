@@ -72,3 +72,5 @@ await import('./monofy-home-create-build.mjs');
 await import('./monofy-chat-studio-build.mjs');
 const worker=await readFile('dist/sw.js','utf8');
 await writeFile('dist/sw.js',worker.replace(/(const CACHE_NAME = '[^']+)/,'$1-localicons1'));
+await import('./monofy-resource-pages-build.mjs');
+await import('./monofy-manual-build.mjs');

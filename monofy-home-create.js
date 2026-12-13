@@ -16,7 +16,7 @@
     const keys=labels[window.monofyUiLanguage]||labels['pt-BR'];
     const popup=document.createElement('div');popup.className='mu-create-radial';popup.id='mu-create-radial';popup.hidden=true;
     popup.setAttribute('role','group');popup.setAttribute('aria-label',keys[1]);
-    const mobileDots=[paper,sparkle],actions=[()=>window.monofyNovoTrabalho?.(),()=>window.monofyHomeOpenChat?.()];
+    const mobileDots=[paper,sparkle],actions=[()=>window.monofyManualModels?.(),()=>window.monofyHomeOpenChat?.()];
     const choices=actions.map((action,i)=>{
       const button=document.createElement('button');button.type='button';button.className='mu-create-choice';
       const icon=document.createElement('span');icon.className='mu-create-choice-mark';icon.innerHTML=mobileDots[i];

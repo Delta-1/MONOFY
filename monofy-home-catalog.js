@@ -100,9 +100,19 @@
     }
     return sheet;
   }
-  function projectCard(d){
+  function projectCard(d,onTap,onHold,selected,selecting){
     const b=el('button','mc-project');b.type='button';b.setAttribute('aria-label','Abrir '+title(d));
-    b.onclick=()=>window.hubOpenProject?.(d.id);
+    b.onclick=()=>onTap(d.id);
+    if(selecting){b.setAttribute('aria-pressed',String(selected));b.classList.toggle('mc-selected',selected);}
+    if(onHold){
+      let point,timer,held=false;
+      const stop=()=>{clearTimeout(timer);point=null;};
+      b.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;held=false;point=[e.clientX,e.clientY];timer=setTimeout(()=>{held=true;onHold(d.id);},500);};
+      b.onpointermove=e=>{if(point&&Math.hypot(e.clientX-point[0],e.clientY-point[1])>12)stop();};
+      b.onpointerup=b.onpointercancel=b.onpointerleave=stop;
+      b.oncontextmenu=e=>{e.preventDefault();stop();if(!held)onHold(d.id);};
+      b.onclick=()=>{if(!held)onTap(d.id);held=false;};
+    }
     const frame=el('span','mc-project-frame');frame.setAttribute('aria-hidden','true');
     const sample=category(d)==='slides'?slidePreview(d):docPreview(d);
     frame.append(sample||el('span','mc-project-blank','Prévia indisponível'));
@@ -110,18 +120,61 @@
     meta.append(el('strong','',title(d)),el('small','',[t(d.projectType,85)||(category(d)==='slides'?'Apresentação':'Documento'),t(d.date,30)].filter(Boolean).join(' · ')));
     b.append(frame,meta);return b;
   }
-  function launch(kind){
-    const target=document.getElementById('mw-type');
-    if(!target||target.closest('dialog')?.open)return;
-    window.monofyNovoTrabalho?.();
-    if(!target.closest('dialog')?.open)return;
-    if(Array.from(target.options).some(o=>o.value===kind)){
-      target.value=kind;target.dispatchEvent(new Event('change',{bubbles:true}));
-    }
-    const topic=document.getElementById('mw-topic');if(topic?.getClientRects().length)topic.focus();
-  }
+  function launch(kind){window.monofyManualModels?.(kind);}
   const root=document.getElementById('hub-screen');if(!root)return;
-  let active=null,filter='all';
+  let active=null,filter='all',view='home',renderView=null;
+  const currentView=()=>['projetos','aulas','comunidade'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  window.monofyCatalogGo=(page)=>{
+    const hash=page==='home'?'':'#'+page;
+    if(location.hash!==hash)history.pushState(null,'',location.pathname+location.search+hash);
+    view=page;renderView?.(true);
+  };
+  window.addEventListener('popstate',()=>{view=currentView();renderView?.(true);});
+  const listed=()=>Array.isArray(state.history)?state.history.filter(d=>d&&typeof d.id==='string'):[];
+  const trashKey='monofy.projects.removed.v1';
+  const removed=()=>{try{const x=JSON.parse(localStorage.getItem(trashKey)||'[]');return Array.isArray(x)?x:[];}catch{return [];}};
+  window.monofyWasRemoved=id=>removed().includes(id);
+  window.monofyRemoveLocalProjects=ids=>{
+    monofyFlushPending();
+    const wanted=new Set(ids),docs=listed().filter(d=>wanted.has(d.id));
+    if(!docs.length)return 0;
+    const previously=localStorage.getItem(trashKey);
+    const history=state.history.filter(d=>!wanted.has(d.id));
+    localStorage.setItem(trashKey,JSON.stringify([...new Set([...removed(),...docs.map(d=>d.id)])]));
+    try{localStorage.setItem('monografia_history',JSON.stringify(history));}
+    catch(e){if(previously===null)localStorage.removeItem(trashKey);else localStorage.setItem(trashKey,previously);throw e;}
+    state.history=history;
+    if(wanted.has(window.monofyUiContextKey?.())){
+      monofyChangeHistoryId(null);state.generatedSections=[];state.references=[];state.lastFocusedSectionId=null;state.lastFocusedPageKey=null;
+      try{restoreSlideBundle(null);renderSections();}catch{}
+    }
+    for(const d of docs)window.monofyDeleteResearchNotes?.(d.id);
+    try{renderHistory();}catch{}
+    return docs.length;
+  };
+  const book='<path d="M3 5h6l3 2 3-2h6v13h-6l-3 2-3-2H3zM12 7v13"/>';
+  const people='<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3M17 5a3 3 0 0 1 0 6m4 9v-3a4 4 0 0 0-3-4"/>';
+  function navIcon(path){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+    svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('stroke-linecap','round');svg.innerHTML=path;return svg;
+  }
+  const ping=()=>{
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    try{navigator.vibrate?.(18);}catch{}
+  };
+  function shareFiles(docs){
+    return docs.map(d=>{
+      const {driveId,academicSetup,...project}=d;
+      const name=title(d).replace(/[^\p{L}\p{N} ._-]/gu,'_').slice(0,80)||'projeto';
+      return new File([JSON.stringify({app:'monofy',kind:'project',version:1,project},null,2)],name+'.monofy.json',{type:'application/json'});
+    });
+  }
+  function download(file){
+    const a=el('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  }
+
   function mount(grid){
     if(active===grid)return;active=grid;
     const projects=root.querySelector('.mu-projects');if(!projects)return;
@@ -143,23 +196,118 @@
         }panel.append(highlights);
       }else{
         const b=el('button','mc-manual-action',chosen==='blank'?'Abrir editor em branco':'Colar texto no Monofy');b.type='button';
-        b.onclick=()=>chosen==='blank'?window.hubNewProject?.():window.monofyPaste?.();panel.append(b);
+        b.onclick=()=>chosen==='blank'?window.monofyManualModels?.('Monografia'):window.monofyPaste?.();panel.append(b);
       }
     }
     tabs.append(...buttons(tools,id=>{chosen=id;drawTools();}));start.append(tabs,panel);drawTools();
     projects.before(start);
     const filters=el('div','mc-tabs mc-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','Filtrar projetos');
     const kinds=[['all','Todos'],['doc','Documentos'],['slides','Apresentações']];
-    function drawProjects(){
-      for(const [i,b] of [...filters.children].entries())b.setAttribute('aria-pressed',String(kinds[i][0]===filter));
-      let docs=[];try{if(Array.isArray(state.history))docs=state.history;}catch{}
-      const selected=docs.filter(d=>d&&typeof d.id==='string'&&(filter==='all'||category(d)===filter));
-      grid.replaceChildren(...selected.map(projectCard));
-      if(!selected.length)grid.append(el('p','mu-empty',docs.length?'Nenhum projeto nesta categoria.':'Seus trabalhos vão aparecer aqui.'));
+    const head=el('div','mc-library-actions');const toolsBar=el('div','mc-selection-bar');
+    const message=el('p','mc-library-status');message.setAttribute('role','status');
+    const mini=el('div','mc-home-recent-action');mini.append(...buttons([['projects','Ver todos os projetos']],()=>window.monofyCatalogGo('projetos')));
+    grid.before(head,filters);grid.after(mini,toolsBar,message);grid.classList.add('mc-catalog');
+    const resource=el('section','mc-resource-view');resource.hidden=true;projects.after(resource);
+    const nav=root.querySelector('.mu-nav>div');
+    const base=nav?[...nav.children]:[];
+    if(base.length>=3){
+      const [home,create,projectsBtn]=base;
+      home.onclick=()=>window.monofyCatalogGo('home');home.dataset.catalogPage='home';
+      projectsBtn.onclick=()=>window.monofyCatalogGo('projetos');projectsBtn.dataset.catalogPage='projetos';
+      for(const [page,label,icon] of [['aulas','Aulas',book],['comunidade','Comunidade',people]]){
+        const btn=el('button');btn.type='button';btn.dataset.catalogPage=page;btn.append(navIcon(icon),el('span','',label));
+        btn.onclick=()=>window.monofyCatalogGo(page);
+        if(page==='aulas')create.before(btn);else nav.append(btn);
+      }
+      nav.classList.add('mc-expanded-nav');
     }
-    filters.append(...buttons(kinds,id=>{filter=id;drawProjects();}));grid.before(filters);grid.classList.add('mc-catalog');
-    drawProjects();
+    let selecting=false,selected=new Set(),busy=false,currentResource='';
+    const visible=()=>listed().filter(d=>filter==='all'||category(d)===filter);
+    const toggle=id=>{if(busy)return;selecting=true;selected.has(id)?selected.delete(id):selected.add(id);drawProjects(id);};
+    const renderBtn=(label,action,cls)=>{const b=el('button',cls,label);b.type='button';b.onclick=action;return b;};
+    const updateStatus=text=>{message.textContent=text;};
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    async function deleteFlow(){
+      const ids=[...selected];if(busy||!ids.length)return;
+      const d=el('dialog','mc-delete-dialog');d.setAttribute('aria-label','Excluir projetos');
+      const icon=el('span','mc-bin');icon.setAttribute('aria-hidden','true');
+      icon.innerHTML='<svg viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g class="mc-lid"><path d="M17 22h38M29 22v-6h14v6"/></g><path d="m22 22 3 32q0 4 4 4h14q4 0 4-4l3-32"/><g class="mc-scraps"><path d="m31 38 4 3m5-9 4 4m-12 13 5 2"/></g></svg>';
+      const title=el('h2','','Excluir '+ids.length+(ids.length===1?' projeto?':' projetos?'));
+      const status=el('p','','Isso remove os projetos deste navegador. Cópias exportadas ou salvas no Drive não serão alteradas.');status.setAttribute('role','status');
+      const actions=el('div','mc-delete-actions');
+      const cancel=renderBtn('Cancelar',()=>d.close());
+      const approve=renderBtn('Excluir',async()=>{
+        busy=true;approve.disabled=true;cancel.hidden=true;
+        title.textContent='Apagando projetos…';status.textContent='Removendo deste navegador';icon.classList.add('mc-bin-running');
+        const bar=el('progress','mc-delete-progress');bar.setAttribute('aria-label','Exclusão em andamento');status.after(bar);
+        const start=performance.now();
+        try{
+          await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+          const n=window.monofyRemoveLocalProjects(ids);
+          if(!n)throw Error('No projects removed');
+          if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await wait(Math.max(0,640-(performance.now()-start)));
+          selected.clear();selecting=false;bar.remove();icon.className='mc-success-mark';icon.textContent='✓';
+          title.textContent='Tudo certo!';status.textContent=n===1?'Seu projeto foi apagado.':n+' projetos foram apagados.';
+          actions.replaceChildren(renderBtn('OK',()=>d.close(),'mc-primary'));ping();drawProjects();
+        }catch(error){console.error(error);bar.remove();icon.className='mc-bin';title.textContent='Não consegui apagar';status.textContent='Confira o armazenamento do navegador e tente novamente.';actions.replaceChildren(renderBtn('Fechar',()=>d.close()));}
+        finally{busy=false;}
+      },'mc-danger');
+      actions.append(cancel,approve);d.append(icon,title,status,actions);document.body.append(d);
+      d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>{d.remove();head.querySelector('button')?.focus();},{once:true});
+      d.showModal();cancel.focus();
+    }
+    async function share(){
+      const docs=listed().filter(d=>selected.has(d.id));if(!docs.length)return;
+      try{
+        monofyFlushPending();const files=shareFiles(listed().filter(d=>selected.has(d.id)));
+        if(navigator.canShare?.({files})){await navigator.share({files,title:'Projetos Monofy'});updateStatus('Cópias enviadas ao compartilhamento do aparelho.');}
+        else{for(const file of files)download(file);updateStatus('Cópias .monofy.json baixadas para compartilhar.');}
+      }catch(e){if(e.name!=='AbortError')updateStatus('Não foi possível compartilhar estes projetos.');}
+    }
+    function drawProjects(focusId){
+      for(const [i,b] of [...filters.children].entries())b.setAttribute('aria-pressed',String(kinds[i][0]===filter));
+      const docs=view==='home'?listed().slice(0,4):visible();
+      const isLibrary=view==='projetos';
+      grid.replaceChildren(...docs.map(d=>{
+        const card=projectCard(d,id=>selecting&&isLibrary?toggle(id):window.hubOpenProject?.(id),isLibrary?id=>{if(!selecting||!selected.has(id)){ping();toggle(id);}}:null,selected.has(d.id),selecting&&isLibrary);
+        card.dataset.projectId=d.id;return card;
+      }));
+      if(!docs.length)grid.append(el('p','mu-empty',listed().length?'Nenhum projeto nesta categoria.':'Seus trabalhos vão aparecer aqui.'));
+      head.replaceChildren();toolsBar.replaceChildren();head.hidden=!isLibrary||!listed().length;toolsBar.hidden=!isLibrary||!selecting;
+      if(isLibrary&&listed().length){
+        const all=docs.length>0&&docs.every(d=>selected.has(d.id));
+        head.append(selecting?renderBtn('Cancelar seleção',()=>{selecting=false;selected.clear();drawProjects();})
+          :renderBtn('Selecionar projetos',()=>{selecting=true;drawProjects();}),el('span','',selecting?selected.size+' selecionado(s)':''));
+        if(selecting){
+          const selectAll=renderBtn(all?'Limpar seleção':'Selecionar todos',()=>{for(const d of docs)all?selected.delete(d.id):selected.add(d.id);drawProjects();});selectAll.disabled=!docs.length;
+          const send=renderBtn('Compartilhar',share),del=renderBtn('Excluir',deleteFlow,'mc-danger');
+          send.disabled=del.disabled=!selected.size||busy;del.prepend(navIcon('<path d="M4 7h16m-14 0 1 13h10l1-13M9 7V4h6v3"/>'));toolsBar.append(selectAll,send,del);
+        }
+      }
+      if(focusId)[...grid.children].find(b=>b.dataset.projectId===focusId)?.focus({preventScroll:true});
+    }
+    filters.append(...buttons(kinds,id=>{filter=id;drawProjects();}));
     const fallback=root.querySelector('.mu-manual');if(fallback)fallback.hidden=true;
+    const heading=projects.querySelector('h2');
+    renderView=(focus=false)=>{
+      const isHome=view==='home',isLibrary=view==='projetos';
+      if(!isLibrary){selecting=false;selected.clear();}
+      root.querySelector('.mu-hero').hidden=!isHome;start.hidden=!isHome;
+      projects.hidden=!isHome&&!isLibrary;resource.hidden=isHome||isLibrary;
+      if(heading)heading.textContent='Seus projetos';
+      filters.hidden=!isLibrary;mini.hidden=!isHome||!listed().length;
+      if(!resource.hidden&&currentResource!==view){
+        if(window.MonofyResourcePages){window.MonofyResourcePages.mount(resource,view);currentResource=view;}
+      }
+      if(resource.hidden){if(currentResource)resource.replaceChildren();currentResource='';}
+      for(const btn of nav?.querySelectorAll('button[data-catalog-page]')||[]){
+        if(btn.dataset.catalogPage===view)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
+      }
+      root.dataset.catalogPage=view;updateStatus('');drawProjects();
+      if(focus){root.scrollTo({top:0,behavior:'instant'});const h=isLibrary?heading:resource.hidden?root.querySelector('.mu-hero h1'):resource.querySelector('h1,h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}
+    };
+    view=currentView();renderView();
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>renderView?.(),{once:true});
   }
   function update(){const grid=root.querySelector('.mu-project-grid');if(grid&&grid!==active)mount(grid);}
   new MutationObserver(update).observe(root,{subtree:true,childList:true});update();

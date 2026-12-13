@@ -34,7 +34,11 @@
       amount.min=kind===SLIDES?3:1;
       amount.max=kind===EXAM?30:kind===SLIDES?16:250;
       if(prefill)amount.value=spec?.[1]||'';
-      amount.disabled=!spec;
+      const showAmount=kind===SLIDES||kind===EXAM;
+      amount.closest('label').hidden=!showAmount;
+      amountHelp.hidden=!showAmount;
+      amount.disabled=!showAmount;
+      if(!showAmount)amount.value='';
       help.textContent=spec?.[2]||'Escolha o que deseja criar neste projeto.';
       amountHelp.textContent=kind===SLIDES?'O deck inicial tem de 3 a 16 slides. Você pode adicionar mais depois.'
         :kind===EXAM?'O modelo inicial tem até 30 questões. Não gera gabarito automaticamente.'
