@@ -293,7 +293,13 @@ export function makeUi(env=process.env,fetcher=fetch){
   const user=session(req,c);
   if(!user)return res.status(401).json({error:'session'});
   if(!asJson(req))return res.status(415).json({error:'format'});
-  const body=req.body;
+  return generateForAccount({env,fetcher,c,user,body:req.body,res});
+ };
+}
+
+// Receives an independently authorized account and a validated request body.
+// Neither entry point transfers a browser cookie to another application.
+export async function generateForAccount({env,fetcher,c,user,body,res}){
   if(!body||typeof body!=='object'||Array.isArray(body))return res.status(400).json({error:'conversation'});
   if(Buffer.byteLength(JSON.stringify(body))>MAX_BODY_BYTES)return res.status(413).json({error:'attachment_size'});
   const {attachments,...chatBody}=body;
@@ -426,7 +432,6 @@ export function makeUi(env=process.env,fetcher=fetch){
    return finish(200,{text:JSON.stringify({answer:parsed.answer,...(parsed.messages?{messages:parsed.messages}:{}),draft:parsed.draft}),sources,mode:complete?'complete':'guide'});
   }catch{return finish(503,{error:'unavailable'});}
   finally{res.off?.('close',close);if(creditJob)await rpc(db,'settle_credit_job',{p_job:creditJob,p_subject:user.subject,p_success:false}).catch(()=>{});}
- };
 }
 export default makeUi();
 

@@ -353,6 +353,37 @@
     prepareEditorContext();
     q('[data-muc-close]').focus({preventScroll:true});
   };
+  async function openUyProject(){
+    const incoming=new URL(location.href).searchParams.get('uyProject');
+    const pendingKey='monofy-pending-uy-project';
+    let id=incoming;
+    try{id ||=sessionStorage.getItem(pendingKey);}catch{}
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id||''))return;
+    window.monofyOpenUiChat(false,{fromHome:true});
+    const feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.textContent='Abrindo o projeto privado da Uí…';
+    const controls=document.createElement('div');controls.className='muc-draft';controls.append(feedback);chat.prepend(controls);
+    try{
+      const res=await fetch('/api/uy-project?id='+encodeURIComponent(id),{cache:'no-store'});
+      if(res.status===401){
+        feedback.textContent='Entre com a mesma conta Linky para abrir este projeto.';
+        const login=document.createElement('a');login.className='muc-edit';login.textContent='Entrar com Linky';login.href='/api/monofy-account?action=login';
+        login.onclick=()=>{try{sessionStorage.setItem(pendingKey,id);}catch{}};controls.append(login);return;
+      }
+      try{sessionStorage.removeItem(pendingKey);}catch{}
+      if(!res.ok)throw Error(res.status===404?'Este projeto não está disponível para esta conta.':'Não consegui consultar o projeto. Tente abrir novamente pela Uí.');
+      const data=await res.json();
+      const draft=result(JSON.stringify({answer:'Monografia da Uí',draft:data.draft})).draft;
+      if(!draft||!draft.sections?.length)throw Error('O documento recebido está incompleto.');
+      const citations=(data.sources||[]).filter(x=>x.cited===true).map(x=>'['+x.id+'] '+[x.authors,x.year,x.title,x.journal,x.url].filter(Boolean).join('. '));
+      if(citations.length)draft.sections.push({heading:'Referências bibliográficas',text:citations.join('\n')});
+      const localKey='monofy-uy-import:'+id, existing=localStorage.getItem(localKey);
+      if(existing&&state.history.some(x=>x.id===existing))draft.id=existing;
+      const start=document.createElement('button');start.type='button';start.className='muc-edit';start.textContent='Abrir no editor';
+      feedback.textContent=draft.title;controls.append(start);
+      start.onclick=()=>{if(openDraft(draft,start)){localStorage.setItem(localKey,draft.id);controls.remove();const u=new URL(location.href);u.searchParams.delete('uyProject');history.replaceState(null,'',u);}};
+    }catch(e){feedback.textContent=e.message||'O projeto não pôde ser aberto.';}
+  }
+  if(document.readyState==='complete')void openUyProject();else window.addEventListener('load',openUyProject,{once:true});
   window.monofyOpenUiGuide=window.monofyOpenUiChat;
   window.monofyCloseUiGuide=()=>close(true);
   trigger.setAttribute('aria-controls',chat.id);
