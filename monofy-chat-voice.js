@@ -182,7 +182,7 @@
       const wrapper=el('div','muc-voice-reply');wrapper.dataset.voicePlayback='true';
       const audio=el('audio','muc-voice-player');audio.preload='metadata';
       audio.src=item.url;
-      const ui=player(audio,turn.role==='student'?'Sua mensagem de voz':'Resposta da Uí',()=>{
+      const ui=player(audio,turn.role==='student'?'Sua mensagem de voz':'Resposta da UY',()=>{
         preview.pause();for(const previous of audioPlayers)if(previous!==audio)previous.pause();
       });
       audioPlayers.add(audio);wrapper.append(ui);item.players.add(wrapper);article.querySelector('.muc-who')?.after(wrapper);
@@ -212,7 +212,7 @@
       const scope=owner, token=new AbortController();current=token;
       const snapshot=hook.snapshot();if(!snapshot)return;
       const wantsAudio=ttsReady&&giveReply;
-      phase='sending';preview.pause();hook.setBusy(true);announce('Uí está entendendo sua fala…');
+      phase='sending';preview.pause();hook.setBusy(true);announce('UY está entendendo sua fala…');
       const valid=()=>current===token&&scoped(scope);
       // Abort whenever the chat closes or the signed-in account/project changes.
       const timeout=setTimeout(()=>token.abort(),49000);

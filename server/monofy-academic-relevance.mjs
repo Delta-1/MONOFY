@@ -21,7 +21,7 @@ const aliases=Object.fromEntries([
 const terms=s=>fold(s).match(/[\p{L}\p{N}]+/gu)?.filter(w=>w.length>=3&&!stop.has(w)&&!common.has(w)&&!/^\d+$/.test(w)).map(w=>aliases[w]||w)||[];
 export function academicWords(s){return [...new Set(terms(s))];}
 const privateText=/@|https?:\/\/|www\.|\b(?:telefone|celular|cpf|rg|passaporte|password|senha|endereco|correo|direccion|email|e-mail)\b|\d{3,}|\+?\d(?:[\s().+-]?\d){8,}/i;
-const filler=/^(?:oi|ola|e ai|hey|hi|hello|hola|bom dia|boa tarde|boa noite|buen[oa]s? (?:dias|tardes|noches)|obrigad[oa]|valeu|gracias|thanks|thank you|tudo bem|como vai|eu estou bem|certo|otimo|beleza|legal|entendi|okay|ok)(?:[\s.,!?;:]+(?:ui|u[ií]|tudo bem|como vai|obrigad[oa]|valeu|so isso))*[\s.,!?;:]*$/u;
+const filler=/^(?:oi|ola|e ai|hey|hi|hello|hola|bom dia|boa tarde|boa noite|buen[oa]s? (?:dias|tardes|noches)|obrigad[oa]|valeu|gracias|thanks|thank you|tudo bem|como vai|eu estou bem|certo|otimo|beleza|legal|entendi|okay|ok)(?:[\s.,!?;:]+(?:u[iy]|tudo bem|como vai|obrigad[oa]|valeu|so isso))*[\s.,!?;:]*$/u;
 const ask=/\b(?:fontes?|citacoes?|citations?|doi|referencias?|bibliografia|literatura|artigos?|papers?|estudos?|pesquis[ae]|investig[ae]|fuentes?|sources?|search|find studies|research papers?)\b/u;
 const action=/\b(?:busc[ae]|pesquis[ae]|procur[ae]|investig[ae]|encontr[ae]|traga|mostr[ae]|envi[ae]|pass[ae]|quais|qual|quero|preciso|cite|tem|me de|da|find|search|show|suggest|give|send|list|mu[eé]strame|dame|necesito|quiero|buscar|sugira)\b/u;
 const academicRequest=/(?:\b(?:fac[ao]|faz|mont[ae]|cri[ae]|elabor[ae]|escrev[ae]|redij[ae]|desenvolv[ae]|elaborar|escrever|redacta|write|draft|desarrol[la]+)\b.{0,55}\b(?:monografia|trabalho|artigo|rascunho|paper|report|tesis|informe|monograph)\b|\bmonografia completa\b)/u;

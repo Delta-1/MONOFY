@@ -22,7 +22,7 @@
     const target=projectId?state.history.find(entry=>entry.id===projectId):null;
     if(projectId&&!target)throw Error('O projeto original não está no histórico. Os slides não foram aplicados em outro trabalho.');
     const alreadySaved=target?.presentationId===presentationId;
-    if(!alreadySaved&&target?.slides?.length&&!confirm('Substituir os slides deste projeto pela apresentação da Uí?'))return null;
+    if(!alreadySaved&&target?.slides?.length&&!confirm('Substituir os slides deste projeto pela apresentação da UY?'))return null;
     let entry=target;
     if(!alreadySaved){
       const slides=deck.slides.map(slide=>({...newSlideObj(slide.type),heading:slide.heading,body:slide.body,
@@ -169,7 +169,7 @@
       const paragraph=document.createElement('p');paragraph.textContent=value;pane.append(heading,paragraph);
     }
     if(!pane.childElementCount){
-      const message=document.createElement('p');message.textContent='Crie slides e roteiro com a Uí para ver as notas aqui.';pane.append(message);
+      const message=document.createElement('p');message.textContent='Crie slides e roteiro com a UY para ver as notas aqui.';pane.append(message);
     }
     byId('monofy-presentation-notes').showModal();
   }

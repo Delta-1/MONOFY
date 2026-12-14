@@ -16,7 +16,7 @@ chat=once(chat,"  const hasKey=()=>typeof getGeminiApiKey==='function'&&Boolean(
   const creditButton=document.createElement('button');creditButton.type='button';creditButton.className='muc-idea';creditButton.hidden=true;creditButton.onclick=()=>{close(true);window.monofyOpenCredits?.();};chat.querySelector('.muc-options').prepend(creditButton);
   let completeRequested=false;
   completeButton.onclick=()=>{if(busy)return;if(!window.monofySharedAccount?.().admin){close(true);window.monofyOpenCredits?.();return;}const title=key!=='home'?projectContext()?.title:'';if(!input.value.trim()&&title)input.value='Desenvolva uma monografia completa sobre '+title+' seguindo os materiais, objetivos e normas do projeto.';if(!input.value.trim()){input.placeholder='Informe o tema e clique em Gerar monografia completa';input.focus();return;}completeRequested=true;void ask();};
-  researchControls.className='muc-card';researchControls.innerHTML='<label><input type="checkbox" data-ui-search checked> Pesquisa acadêmica automática</label><label>Termo de busca opcional <input data-ui-topic maxlength="240" placeholder="Ex.: teratógenos sistema tegumentário"></label><p>Crossref e Europe PMC. Se não indicar um termo, a Uí usa o título do trabalho e a última pergunta como consulta. Não envia os arquivos nem os trechos do editor aos índices.</p>';
+  researchControls.className='muc-card';researchControls.innerHTML='<label><input type="checkbox" data-ui-search checked> Pesquisa acadêmica automática</label><label>Termo de busca opcional <input data-ui-topic maxlength="240" placeholder="Ex.: teratógenos sistema tegumentário"></label><p>Crossref e Europe PMC. Se não indicar um termo, a UY usa o título do trabalho e a última pergunta como consulta. Não envia os arquivos nem os trechos do editor aos índices.</p>';
   options.querySelector('.muc-options').prepend(researchControls);
   async function requestShared(prior,materials){
     const explicitFull=/\\b(monografia|trabalho)\\b.{0,80}\\b(complet[ao]|inteir[ao])\\b|\\b(complet[ao]|inteir[ao])\\b.{0,80}\\b(monografia|trabalho)\\b/i.test(prior.at(-1)?.mensagem||'');
@@ -35,7 +35,7 @@ chat=once(chat,"      const value=await callAI(prompt,0,'ai_chat_assistant');","
 chat=once(chat,"  settings.onclick=()=>{close(true);window.hubOpenEditor?.();if(typeof switchTab==='function')switchTab('settings');};","  settings.onclick=()=>{close(true);if(window.monofySharedAccount?.().configured){window.monofyOpenAccount?.();return;}window.hubOpenEditor?.();if(typeof switchTab==='function')switchTab('settings');};");
 chat=once(chat,"    }catch(_){\n      if(job===epoch)add",`    }catch(error){
       if(job===epoch&&error?.status===429){
-        const notice={'pt-BR':'A Uí está ocupada ou atingiu o limite. Tente de novo em instantes.',es:'Uí está ocupada o alcanzó el límite. Inténtalo de nuevo en unos instantes.',en:'Uí is busy or has reached its limit. Try again in a moment.',ja:'Uí は混み合っているか利用上限に達しました。少し待ってからお試しください。'};
+        const notice={'pt-BR':'A UY está ocupada ou atingiu o limite. Tente de novo em instantes.',es:'UY está ocupada o alcanzó el límite. Inténtalo de nuevo en unos instantes.',en:'UY is busy or has reached its limit. Try again in a moment.',ja:'UY は混み合っているか利用上限に達しました。少し待ってからお試しください。'};
         add({role:'assistant',text:notice[window.monofyUiLanguage]||notice.en});
       }
       else if(job===epoch)add`);

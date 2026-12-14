@@ -1,10 +1,10 @@
 (() => {
   'use strict';
   const labels = {
-    'pt-BR': ['Prévia em andamento', 'Abrir rascunho no Estúdio', 'Minimizar conversa', 'Conversar com a Uí'],
-    en: ['Live preview', 'Open draft in Studio', 'Minimize chat', 'Chat with Uí'],
-    es: ['Vista previa en curso', 'Abrir borrador en el Estudio', 'Minimizar conversación', 'Hablar con Uí'],
-    ja: ['作成中のプレビュー', '下書きをスタジオで開く', 'チャットを最小化', 'Uíと話す'],
+    'pt-BR': ['Prévia em andamento', 'Abrir rascunho no Estúdio', 'Minimizar conversa', 'Conversar com a UY'],
+    en: ['Live preview', 'Open draft in Studio', 'Minimize chat', 'Chat with UY'],
+    es: ['Vista previa en curso', 'Abrir borrador en el Estudio', 'Minimizar conversación', 'Hablar con UY'],
+    ja: ['作成中のプレビュー', '下書きをスタジオで開く', 'チャットを最小化', 'UYと話す'],
   };
   const instances = new WeakMap();
   const button = (className, text) => {

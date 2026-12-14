@@ -7,10 +7,10 @@
   const sparkle=ico('<path d="M12 2c1.65 5.7 3.32 7.35 9 9-5.68 1.65-7.35 3.3-9 9-1.65-5.7-3.32-7.35-9-9 5.68-1.65 7.35-3.3 9-9Zm7 14v6m-3-3h6"/>');
   let active=null;
   const labels={
-    'pt-BR':['Criar','Opções para criar','Criar projeto','Criar com a Uí'],
-    en:['Create','Create options','Create a project','Create with Uí'],
-    es:['Crear','Opciones para crear','Crear proyecto','Crear con Uí'],
-    ja:['作成','作成オプション','プロジェクトを作成','Uí と作成']
+    'pt-BR':['Criar','Opções para criar','Criar projeto','Criar com a UY'],
+    en:['Create','Create options','Create a project','Create with UY'],
+    es:['Crear','Opciones para crear','Crear proyecto','Crear con UY'],
+    ja:['作成','作成オプション','プロジェクトを作成','UY と作成']
   };
   function mount(nav,trigger){
     const keys=labels[window.monofyUiLanguage]||labels['pt-BR'];

@@ -7,7 +7,7 @@
   const glyph='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4"/></svg>';
   const action=node('button',null,'muv-entry');action.type='button';action.innerHTML=glyph;
   action.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H4.8A1.8 1.8 0 0 0 3 4.9 17 17 0 0 0 19.1 21a1.8 1.8 0 0 0 1.9-1.8V17l-5-2-1.6 1.6a12 12 0 0 1-7-7L9 8z"/></svg>';
-  action.setAttribute('aria-label','Ligar para a Uí e iniciar microfone');action.setAttribute('title','Ligar para a Uí · ativa o microfone');
+  action.setAttribute('aria-label','Ligar para a UY e iniciar microfone');action.setAttribute('title','Ligar para a UY · ativa o microfone');
   const group=node('div',null,'muv-entry-group');header.insertBefore(group,reset);group.append(action,reset);
   const dialog=node('dialog',null,'muv hide-on-print');
   dialog.id='monofy-voice';dialog.setAttribute('aria-labelledby','muv-title');action.setAttribute('aria-controls',dialog.id);
@@ -18,15 +18,15 @@
   };
   const control=(attribute,svg,label,attrs='')=>'<button type="button" '+attribute+' '+attrs+'>'+svg+'<span>'+label+'</span></button>';
   dialog.innerHTML='<header class="muv-head"><div class="muv-call-brand"><p>MONOFY</p><span>Chamada de estudo</span></div><div class="muv-head-actions"><button type="button" data-muv-details aria-controls="muv-details" aria-expanded="false">Mais opções</button><button type="button" data-muv-mini aria-label="Minimizar chamada">—</button></div></header>'+
-    '<div class="muv-main"><section class="muv-scene" aria-label="Estado da conversa"><div class="muv-orb" aria-hidden="true"><span>'+glyph+'</span><img src="icon/ui-avatar.webp" alt="" width="172" height="172"><i class="muv-reaction" hidden></i></div><h2 id="muv-title">Uí</h2><p class="muv-project"></p><p class="muv-timer" aria-label="Duração da chamada">00:00</p><p class="muv-state" role="status"></p></section></div>'+
+    '<div class="muv-main"><section class="muv-scene" aria-label="Estado da conversa"><div class="muv-orb" aria-hidden="true"><span>'+glyph+'</span><img src="icon/ui-avatar.webp" alt="" width="172" height="172"><i class="muv-reaction" hidden></i></div><h2 id="muv-title">UY</h2><p class="muv-project"></p><p class="muv-timer" aria-label="Duração da chamada">00:00</p><p class="muv-state" role="status"></p></section></div>'+
     '<section class="muv-details" id="muv-details" hidden aria-label="Opções e transcrição da chamada"><div class="muv-details-head"><strong>Transcrição da chamada</strong><button type="button" data-muv-hide-details>Fechar opções</button></div><div class="muv-view"><section class="muv-log" role="log" aria-label="Transcrição da sessão"></section><aside class="muv-sources" hidden aria-label="Sugestões de fontes" aria-live="polite"><strong>Fontes relacionadas ao tema</strong><div class="muv-search-confirm" hidden><label for="muv-query">Revise os termos antes de buscar no Crossref</label><input id="muv-query" type="search" maxlength="85" autocomplete="off"><button type="button" data-muv-search>Buscar fontes</button></div><p data-muv-sourcehint>Confira o artigo e a pertinência antes de usar.</p><ul></ul></aside></div>'+
     '<div class="muv-tools"><button type="button" data-muv-play hidden>Reproduzir resposta</button><button type="button" data-muv-suggest aria-pressed="false">Fontes: desligadas</button></div>'+
-    '<p class="muv-privacy">O microfone envia cada trecho gravado ao Gemini quando você pausa, para reconhecer a fala e responder no mesmo pedido. O Monofy não usa reconhecimento de voz do navegador. A voz da Uí usa Nandinha pela ElevenLabs; a alternativa é a voz local do dispositivo.</p>'+
+    '<p class="muv-privacy">O microfone envia cada trecho gravado ao Gemini quando você pausa, para reconhecer a fala e responder no mesmo pedido. O Monofy não usa reconhecimento de voz do navegador. A voz da UY usa Nandinha pela ElevenLabs; a alternativa é a voz local do dispositivo.</p>'+
     '<form class="muv-compose"><label class="muv-sr" for="muv-text">Pergunta por escrito</label><textarea id="muv-text" maxlength="1500" rows="1" placeholder="Escreva se preferir…"></textarea><button type="submit">Enviar</button></form></section>'+
-    '<footer class="muv-foot"><div class="muv-call-secondary"><button type="button" data-muv-stop hidden>Interromper a Uí</button></div><div class="muv-actions">'+control('data-muv-mic',icon.mic,'Microfone','aria-pressed="false"')+control('data-muv-audio',icon.mute,'Som','aria-pressed="false" disabled')+control('data-muv-close',icon.hang,'Encerrar','aria-label="Encerrar chamada"')+'</div></footer>';
+    '<footer class="muv-foot"><div class="muv-call-secondary"><button type="button" data-muv-stop hidden>Interromper a UY</button></div><div class="muv-actions">'+control('data-muv-mic',icon.mic,'Microfone','aria-pressed="false"')+control('data-muv-audio',icon.mute,'Som','aria-pressed="false" disabled')+control('data-muv-close',icon.hang,'Encerrar','aria-label="Encerrar chamada"')+'</div></footer>';
   document.body.append(dialog);
-  const mini=node('aside',null,'muv-mini');mini.hidden=true;mini.setAttribute('aria-label','Ligação de estudo da Uí minimizada');
-  mini.innerHTML='<div><strong>Ligação com a Uí</strong><p data-muv-ministatus role="status"></p></div><button type="button" data-muv-expand>Abrir</button><button type="button" data-muv-minimic aria-pressed="false">Iniciar microfone</button><button type="button" data-muv-minimute>Silenciar áudio</button><button type="button" data-muv-miniskip hidden>Interromper a Uí</button><button type="button" data-muv-miniend>Encerrar</button>';
+  const mini=node('aside',null,'muv-mini');mini.hidden=true;mini.setAttribute('aria-label','Ligação de estudo da UY minimizada');
+  mini.innerHTML='<div><strong>Ligação com a UY</strong><p data-muv-ministatus role="status"></p></div><button type="button" data-muv-expand>Abrir</button><button type="button" data-muv-minimic aria-pressed="false">Iniciar microfone</button><button type="button" data-muv-minimute>Silenciar áudio</button><button type="button" data-muv-miniskip hidden>Interromper a UY</button><button type="button" data-muv-miniend>Encerrar</button>';
   document.body.append(mini);
   const reaction=dialog.querySelector('.muv-reaction');
   const reactionAsset=new Image();reactionAsset.onload=()=>{reaction.hidden=false;};reactionAsset.src='icon/ui-voice-reactions.webp';
@@ -85,7 +85,7 @@
     audioButton.disabled=dialog.dataset.phase!=='connecting'&&!ready&&!canSpeak();
     audioButton.setAttribute('aria-pressed',String(enabled));
     label(audioButton,dialog.dataset.phase==='connecting'?(audioPreference?'Silenciar toque':'Ligar toque'):enabled?'Alto-falante ligado':'Alto-falante desligado');
-    audioButton.setAttribute('aria-label',dialog.dataset.phase==='connecting'?(audioPreference?'Silenciar o toque de chamada':'Ligar o toque de chamada'):enabled?(ready?'Silenciar som da Uí':'Silenciar voz do dispositivo'):'Ligar som');
+    audioButton.setAttribute('aria-label',dialog.dataset.phase==='connecting'?(audioPreference?'Silenciar o toque de chamada':'Ligar o toque de chamada'):enabled?(ready?'Silenciar som da UY':'Silenciar voz do dispositivo'):'Ligar som');
     mini.querySelector('[data-muv-minimute]').textContent=enabled?'Silenciar áudio':'Ligar áudio';mini.querySelector('[data-muv-minimute]').disabled=!ready&&!canSpeak();
     if(!enabled)stopAudio();
   }
@@ -140,7 +140,7 @@
   function cutPlaybackForSpeech(){
     // Keep the active capture and existing turns, including the answer being interrupted.
     stamp++;pending?.abort();pending=null;busy=false;
-    stopAudio();setState('listening','Interrompeu a Uí · ouvindo o complemento…');refresh();
+    stopAudio();setState('listening','Interrompeu a UY · ouvindo o complemento…');refresh();
   }
   function watchForInterruption(){
     if(handsFree&&player)startRecognition(true);
@@ -192,11 +192,11 @@
         if(job!==stamp||source!==clip||!enabled||!isActive())return;
         const p=audioContext.createBufferSource();p.buffer=buffer;player=p;
         if(!audioGraph){audioGraph=audioContext.createAnalyser();audioGraph.fftSize=256;audioGraph.connect(audioContext.destination);}
-        p.connect(audioGraph);p.onended=()=>finishAudio(p);p.start();setState('speaking','Uí está falando');refresh();motion();watchForInterruption();return;
+        p.connect(audioGraph);p.onended=()=>finishAudio(p);p.start();setState('speaking','UY está falando');refresh();motion();watchForInterruption();return;
       }catch{if(job!==stamp||source!==clip||!enabled||!isActive())return;stopAudio(false);}
     }
     const p=playback;player=p;mediaUrl=URL.createObjectURL(new Blob([clip],{type:'audio/mpeg'}));p.src=mediaUrl;
-    const gotPlayback=()=>{if(player!==p)return;setState('speaking','A Uí está falando');refresh();watchForInterruption();};
+    const gotPlayback=()=>{if(player!==p)return;setState('speaking','A UY está falando');refresh();watchForInterruption();};
     p.onplaying=gotPlayback;
     p.onended=()=>finishAudio(p);
     p.onerror=()=>{if(player!==p)return;stopAudio();setState('idle','O áudio não pôde ser reproduzido. A resposta está na transcrição.');refresh();nextTurn();};
@@ -236,7 +236,7 @@
     try{
       ms.addEventListener('sourceopen',connected,{once:true});
       url=URL.createObjectURL(ms);p.src=url;player=p;
-      p.onplaying=()=>{if(valid()){setState('speaking','A Uí está falando');refresh();watchForInterruption();}};
+      p.onplaying=()=>{if(valid()){setState('speaking','A UY está falando');refresh();watchForInterruption();}};
       p.onended=()=>{if(player===p)finishAudio(p);};
       p.onerror=fail;
       void p.play().catch(fail);
@@ -358,7 +358,7 @@
   function append(role,text){
     prior.push({role,text});
     const bubble=node('article',null,'muv-turn muv-'+role);
-    bubble.append(node('strong',role==='student'?'Você':'Uí'),node('p',text));
+    bubble.append(node('strong',role==='student'?'Você':'UY'),node('p',text));
     log.append(bubble);view.scrollTop=view.scrollHeight;
     if(prior.length>30){prior.shift();log.firstElementChild?.remove();}
   }
@@ -519,7 +519,7 @@
     project=projectContext();
     let addedStudent=false;
     if(!capture){append('student',question);input.value='';addedStudent=true;}
-    busy=true;setState('thinking',capture?'Uí está entendendo sua fala…':'Uí está pensando…');refresh();
+    busy=true;setState('thinking',capture?'UY está entendendo sua fala…':'UY está pensando…');refresh();
     let answered=false;
     const rollback=()=>{if(!answered&&addedStudent&&prior.at(-1)?.role==='student'){prior.pop();log.lastElementChild?.remove();}if(!capture)input.value=question;};
     try{
@@ -532,7 +532,7 @@
       const voiceContext=lastDraft?{...lastDraft,sections:lastDraft.sections.map(section=>{const text=section.text.slice(0,Math.max(0,remaining));remaining-=text.length;return {...section,text};}).filter(section=>section.text)}:null;
       const r=await fetch(endpoint,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({project,turns:prior.slice(-10),audio,stream:true,progressiveAudio:preferChunks,language:language(),previousDraft:voiceContext,suggestSources:suggestions&&!!project?.title,...(capture?{action:'audio-turn',...capture}:{})}),signal:ctl.signal});
       if(job!==stamp||!isActive())return;
-      if(!r.ok){let code;try{code=(await r.clone().json())?.error;}catch{}if(job!==stamp)return;setState('idle',r.status===401?'Entre com Linky para continuar nesta conversa.':r.status===429?(code==='quota'?'O Monofy atingiu o limite de voz. Você pode continuar pelo chat de texto.':code==='provider_quota'?'O Gemini limitou esta tentativa de voz. Tente mais tarde ou continue por texto.':'A voz está em uso. Aguarde um pouco e tente de novo.'):r.status===503?'A IA compartilhada não está disponível nesta conta.':'A Uí não respondeu. Você pode tentar novamente.');rollback();pauseMic();return;}
+      if(!r.ok){let code;try{code=(await r.clone().json())?.error;}catch{}if(job!==stamp)return;setState('idle',r.status===401?'Entre com Linky para continuar nesta conversa.':r.status===429?(code==='quota'?'O Monofy atingiu o limite de voz. Você pode continuar pelo chat de texto.':code==='provider_quota'?'O Gemini limitou esta tentativa de voz. Tente mais tarde ou continue por texto.':'A voz está em uso. Aguarde um pouco e tente de novo.'):r.status===503?'A IA compartilhada não está disponível nesta conta.':'A UY não respondeu. Você pode tentar novamente.');rollback();pauseMic();return;}
       const valid=()=>job===stamp&&isActive();
       const v=await readVoiceResponse(r,valid,res=>{
         if(capture&&res.noSpeech===true)return;
@@ -593,7 +593,7 @@
     projectKey=option?.disabled===false?String(window.monofyUiContextKey?.()||''):'';
     project=null;project=projectContext();
     q('.muv-project').textContent=project?.title?project.title:'Conversa de estudo';
-    setState('connecting','Chamando a Uí…');viewport();dialog.showModal();closeButton.focus({preventScroll:true});setAudio(false);refresh();startConnectTone();
+    setState('connecting','Chamando a UY…');viewport();dialog.showModal();closeButton.focus({preventScroll:true});setAudio(false);refresh();startConnectTone();
     clearInterval(callTimer);callStarted=0;tickTimer();callTimer=setInterval(tickTimer,1000);
     settings=new AbortController();
     const session=settings;
@@ -628,7 +628,7 @@
   action.onclick=open;closeButton.onclick=close;stop.onclick=interrupt;mic.onclick=toggleMic;play.onclick=()=>{unlockAudio();void showAudio();};miniMic.onclick=toggleMic;miniSkip.onclick=interrupt;
   q('[data-muv-mini]').onclick=minimize;mini.querySelector('[data-muv-expand]').onclick=expand;mini.querySelector('[data-muv-miniend]').onclick=close;
   mini.querySelector('[data-muv-minimute]').onclick=()=>{unlockAudio();audioPreference=!audioPreference;setAudio(audioPreference);if(!busy&&!recording&&dialog.dataset.phase!=='connecting')setState('idle',enabled?'Som ligado para a próxima resposta.':'Som desligado.');refresh();nextTurn();};
-  q('[data-muv-suggest]').onclick=()=>{if(!suggestions){if(!project?.title){setState('idle','Abra um projeto para receber sugestões relacionadas ao tema.');return;}if(!window.confirm('Sugerir pesquisas com base no projeto? A Uí vai propor palavras-chave. Só os termos que você revisar e enviar serão consultados no Crossref.'))return;}suggestions=!suggestions;const button=q('[data-muv-suggest]');button.setAttribute('aria-pressed',String(suggestions));button.textContent=suggestions?'Fontes: ligadas':'Fontes: desligadas';if(!suggestions)clearSources();};
+  q('[data-muv-suggest]').onclick=()=>{if(!suggestions){if(!project?.title){setState('idle','Abra um projeto para receber sugestões relacionadas ao tema.');return;}if(!window.confirm('Sugerir pesquisas com base no projeto? A UY vai propor palavras-chave. Só os termos que você revisar e enviar serão consultados no Crossref.'))return;}suggestions=!suggestions;const button=q('[data-muv-suggest]');button.setAttribute('aria-pressed',String(suggestions));button.textContent=suggestions?'Fontes: ligadas':'Fontes: desligadas';if(!suggestions)clearSources();};
   q('[data-muv-search]').onclick=()=>void researchProposal();
   q('#muv-query').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void researchProposal();}});
   audioButton.onclick=()=>{unlockAudio();audioPreference=!audioPreference;setAudio(audioPreference);if(!busy&&!recording&&dialog.dataset.phase!=='connecting')setState('idle',enabled?'Som ligado para a próxima resposta.':'Som desligado.');refresh();nextTurn();};

@@ -1,11 +1,11 @@
 import {cp,readFile,writeFile} from 'node:fs/promises';
 for(const f of ['monofy-attachments.js','monofy-attachments.css'])await cp(f,'dist/'+f);
 const script='dist/ui-chat.js',index='dist/index.html',sw='dist/sw.js';
-const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Anexos Uí: '+a);return s.replace(a,()=>b);};
+const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Anexos UY: '+a);return s.replace(a,()=>b);};
 let code=await readFile(script,'utf8');
 code=once(code,"const useShared=()=>window.monofySharedAccount?.().sharedAi===true;","const useShared=()=>{const account=window.monofySharedAccount?.();return account?.sharedAi===true||account?.signedIn===true&&account?.admin===true;};");
 code=once(code,"  function refresh(){", "  let attachments=null,completeFields=null,fullWriting=false;\n  function refresh(){\n    attachments?.sync();completeFields?.sync();");
-code=code.replace(/status\.textContent=busy\?([^:]+):hasKey\(\)/,"status.textContent=busy?(fullWriting?'Uí está desenvolvendo a monografia completa…':$1):hasKey()");
+code=code.replace(/status\.textContent=busy\?([^:]+):hasKey\(\)/,"status.textContent=busy?(fullWriting?'UY está desenvolvendo a monografia completa…':$1):hasKey()");
 code=once(code,"  async function ask(){\n    const message=cap(input.value,3500);",[
  "  async function ask(complete=null){",
  "    const completeTopic=useShared()&&(window.monofySharedAccount?.().admin||complete?.paid)?cap(complete?.topic,140):'';",
@@ -47,7 +47,7 @@ code=once(code,"    epoch++;session.turns=[];","    attachments?.clear();complet
 code=once(code,"    epoch++;busy=false;pending?.remove();pending=null;","    fullWriting=false;attachments?.clear();completeFields?.close();\n    epoch++;busy=false;pending?.remove();pending=null;");
 code=once(code,"    log.append(a);","    attachments?.render(turn,a);\n    log.append(a);");
 const oldButton=/^  completeButton\.onclick=.*$/m;
-if(!oldButton.test(code))throw Error('Anexos Uí: botão de geração mudou.');
+if(!oldButton.test(code))throw Error('Anexos UY: botão de geração mudou.');
 code=code.replace(oldButton,[
  "  completeButton.onclick=()=>{",
  "    if(busy)return;",
@@ -58,7 +58,7 @@ code=code.replace(oldButton,[
 ].join('\n'));
 const oldMode=code.indexOf("    if(window.monofySharedAccount?.().admin&&(completeRequested||explicitFull)");
 const modeAfter=code.indexOf("    const previous=",oldMode);
-if(oldMode<0||modeAfter<0)throw Error('Anexos Uí: modo de escrita mudou.');
+if(oldMode<0||modeAfter<0)throw Error('Anexos UY: modo de escrita mudou.');
 code=code.slice(0,oldMode)+[
  "    const writing=/\\b(?:ger[ae]\\w*|escrev\\w*|desenvolv\\w*|redij\\w*|elabor\\w*|quero|write|generate|draft)\\b/i.test(prior.at(-1)?.mensagem||'');",
  "    const admin=window.monofySharedAccount?.().admin===true;",

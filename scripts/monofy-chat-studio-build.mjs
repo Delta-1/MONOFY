@@ -28,7 +28,7 @@ edit('  let attachments=null,completeFields=null,fullWriting=false;',
     const script=/\\b(?:roteiro|guion|script|resumo (?:para|pra) (?:a )?apresentacao|resumen para (?:la )?presentacion)\\b/.test(text);
     return slides?(script?'package':'slides'):script?'summary':'';
   };
-  function sayProgress(text){progressText=text;status.textContent='Uí · '+text;}
+  function sayProgress(text){progressText=text;status.textContent='UY · '+text;}
   window.monofyStartPresentation=()=>{
     seedPrompt('Crie slides e roteiro para apresentar '+(editorContext()?.rascunho?'este trabalho.':'o tema: '));
   };`);
@@ -113,7 +113,7 @@ edit('    attachments?.sync();completeFields?.sync();\n    q(', `    if(!recorde
     input.required=false;
     attachments?.sync();completeFields?.sync();recorder.sync();
     q(`);
-code=code.replace("status.textContent=busy?(fullWriting?", "status.textContent=busy?(progressText?'Uí · '+progressText:fullWriting?");
+code=code.replace("status.textContent=busy?(fullWriting?", "status.textContent=busy?(progressText?'UY · '+progressText:fullWriting?");
 edit("      enabled:()=>useShared(),busy:()=>busy,","      enabled:()=>useShared(),busy:()=>busy,nerd:()=>{setNerd(!nerd);input.focus();},");
 edit("    epoch++;session.turns=[];","    setNerd(false);epoch++;session.turns=[];");
 edit("      else if(job===epoch&&['draft_incomplete'","      else if(job===epoch&&error?.code==='nerd_failed'){\n        add({role:'assistant',text:'Não consegui concluir a pesquisa aprofundada agora. Ative NERD no + e tente novamente.'});\n      }\n      else if(job===epoch&&['draft_incomplete'");
@@ -124,8 +124,8 @@ edit("trigger.onclick=()=>window.monofyOpenUiChat(false);","trigger.onclick=()=>
 await writeFile(f,code);
 const html='dist/index.html',sw='dist/sw.js';
 let page=await readFile(html,'utf8'),worker=await readFile(sw,'utf8');
-page=once(page,"                <h4 class=\"text-xs font-bold text-slate-400 uppercase tracking-widest text-center pt-2\">Exportar Formato</h4>","                <button type=\"button\" onclick=\"monofyPresentation.editor()\" class=\"rounded-xl border p-3 text-sm font-bold\">Abrir editor de slides</button>\n                <button type=\"button\" onclick=\"monofyPresentation.assistant()\" class=\"rounded-xl border p-3 text-sm font-bold\">Criar slides e roteiro com a Uí</button>\n                <h4 class=\"text-xs font-bold text-slate-400 uppercase tracking-widest text-center pt-2\">Exportar Formato</h4>");
-page=once(page,"                    <div class=\"relative\" id=\"slides-export-wrap\">","                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.assistant()\">Criar com a Uí</button>\n                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.notes()\">Roteiro</button>\n                    <div class=\"relative\" id=\"slides-export-wrap\">");
+page=once(page,"                <h4 class=\"text-xs font-bold text-slate-400 uppercase tracking-widest text-center pt-2\">Exportar Formato</h4>","                <button type=\"button\" onclick=\"monofyPresentation.editor()\" class=\"rounded-xl border p-3 text-sm font-bold\">Abrir editor de slides</button>\n                <button type=\"button\" onclick=\"monofyPresentation.assistant()\" class=\"rounded-xl border p-3 text-sm font-bold\">Criar slides e roteiro com a UY</button>\n                <h4 class=\"text-xs font-bold text-slate-400 uppercase tracking-widest text-center pt-2\">Exportar Formato</h4>");
+page=once(page,"                    <div class=\"relative\" id=\"slides-export-wrap\">","                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.assistant()\">Criar com a UY</button>\n                    <button type=\"button\" class=\"rounded-full border px-3 py-1.5 text-xs font-bold\" onclick=\"monofyPresentation.notes()\">Roteiro</button>\n                    <div class=\"relative\" id=\"slides-export-wrap\">");
 page=once(page,"</body>","<dialog id=\"monofy-presentation-notes\">\n    <header><h2>Notas da apresentação</h2><button type=\"button\" aria-label=\"Fechar\" onclick=\"this.closest('dialog').close()\">×</button></header>\n    <div id=\"monofy-presentation-notes-body\"></div>\n</dialog>\n<dialog id=\"monofy-graphics\">\n    <header><h2>Elementos gráficos</h2><button type=\"button\" aria-label=\"Fechar\" onclick=\"this.closest('dialog').close()\">×</button></header>\n    <div id=\"monofy-graphics-grid\"></div>\n</dialog>\n</body>");
 const scripts=assets.filter(a=>a.endsWith('.js')).map(a=>'<script src="'+a+'?v=7"></script>').join('\n');
 page=page.replace(/<script src="ui-chat\.js/,scripts+'\n<script src="ui-chat.js');

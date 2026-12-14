@@ -15,9 +15,9 @@ await write('ui-chat.js',patch(chat,/<span class="muc-avatar"[^>]*>[^<]*<\/span>
 
 const guide=await read('guia-classico.js');
 const trigger=guide.replace(/^([ \t]*trigger\.innerHTML = ')[^\n]*(';)[ \t]*$/m,
-  (_,start,end)=>start+image('monofy-ui-trigger-photo',21)+'<span>Criar com a Uí</span>'+end);
+  (_,start,end)=>start+image('monofy-ui-trigger-photo',21)+'<span>Criar com a UY</span>'+end);
 if(trigger===guide)throw Error('Monofy avatar: botão de criação');
-await write('guia-classico.js',trigger.replace(/trigger\.title = '[^']+';/,"trigger.title = 'Criar com a Uí';"));
+await write('guia-classico.js',trigger.replace(/trigger\.title = '[^']+';/,"trigger.title = 'Criar com a UY';"));
 
 const hub=await read('hub.js');
 const nav=/<span class=\\"mu-nav-mark\\">\s*<svg[^]*?<\/svg><\/span>/;

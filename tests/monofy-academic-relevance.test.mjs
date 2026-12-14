@@ -5,6 +5,7 @@ const input=(text,project)=>({turns:[{role:'student',text}],project:project?{tit
 const legacy={researchQuery:'Fisiologia renal Oi Lila, tudo bem?'};
 test('greetings, ordinary chat, and disabled research do not search even with project context',()=>{
  assert.equal(planResearch(legacy,input('Oi Uí, tudo bem?','Fisiologia renal')).topic,'');
+ assert.equal(planResearch(legacy,input('Oi UY, tudo bem?','Fisiologia renal')).topic,'');
  assert.equal(planResearch(legacy,input('O que é filtrado?','Fisiologia renal')).topic,'');
  assert.equal(planResearch({researchEnabled:false},input('Me dê referências sobre fisiologia renal')).topic,'');
 });

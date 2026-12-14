@@ -10,6 +10,7 @@ const edit=async(file,changes)=>{
  await writeFile('dist/'+file,data);
 };
 await edit('index.html',[
+ ['onclick="monofyPresentation.chat()"><i data-lucide="message-circle"></i> Uí</button>','onclick="monofyPresentation.chat()"><i data-lucide="message-circle"></i> UY</button>'],
  ['href="hub.css"','href="hub.css?v=classic-2"'],
  ['.a4-cover-page { padding: 0 !important; }',
   'html, body, #app-screen, #main-canvas { width: auto !important; margin: 0 !important; padding: 0 !important; }\n            #print-area { position: static !important; width: auto !important; }\n            #generated-content { display: block !important; }\n            #print-area .a4-page { min-height: 0; padding: 0 !important; transition: none !important; }\n            #generated-content > .a4-page:not(:has(~ .a4-page)) { break-after: auto; }\n            #print-area .a4-cover-page { padding: 0 !important; min-height: calc(var(--page-h) - 2cm - 2px); }'],
@@ -71,6 +72,6 @@ await import('./monofy-chat-voice-build.mjs');
 await import('./monofy-home-create-build.mjs');
 await import('./monofy-chat-studio-build.mjs');
 const worker=await readFile('dist/sw.js','utf8');
-await writeFile('dist/sw.js',worker.replace(/(const CACHE_NAME = '[^']+)/,'$1-localicons1'));
+await writeFile('dist/sw.js',worker.replace(/(const CACHE_NAME = '[^']+)/,'$1-localicons1-uy1'));
 await import('./monofy-resource-pages-build.mjs');
 await import('./monofy-manual-build.mjs');

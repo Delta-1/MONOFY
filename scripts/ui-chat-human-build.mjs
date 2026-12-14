@@ -9,7 +9,7 @@ if(code.includes(field)){
   if(end<0)throw Error('Monofy pesquisa: parâmetros de envio mudaram.');
   code=code.slice(0,start)+"researchEnabled:Boolean(useShared()&&researchControls.querySelector('[data-ui-search]').checked),researchTopic:researchControls.querySelector('[data-ui-topic]').value.trim().slice(0,240)||undefined"+code.slice(end);
 }
-code=code.replace('Se não indicar um termo, a Uí usa o título do trabalho e a última pergunta como consulta. Não envia os arquivos nem os trechos do editor aos índices.','A Uí pesquisa quando a pergunta ou o trabalho pede fontes. Se quiser direcionar a pesquisa, informe só palavras-chave; não inclua dados privados.');
+code=code.replace('Se não indicar um termo, a UY usa o título do trabalho e a última pergunta como consulta. Não envia os arquivos nem os trechos do editor aos índices.','A UY pesquisa quando a pergunta ou o trabalho pede fontes. Se quiser direcionar a pesquisa, informe só palavras-chave; não inclua dados privados.');
 const legacyStart=code.indexOf('    try{const doc=JSON.parse(payload.text);');
 const legacyEnd=code.indexOf('\n  }',legacyStart);
 if(legacyStart<0||legacyEnd<0)throw Error('Monofy conversa: resposta de IA não encontrada.');
