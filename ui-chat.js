@@ -381,8 +381,12 @@
       const localKey='monofy-uy-import:'+id, existing=localStorage.getItem(localKey);
       if(existing&&state.history.some(x=>x.id===existing))draft.id=existing;
       const start=document.createElement('button');start.type='button';start.className='muc-edit';start.textContent='Abrir no editor';
-      feedback.textContent=draft.title;controls.append(start);
-      start.onclick=()=>{if(openDraft(draft,start)){try{sessionStorage.removeItem(pendingKey);}catch{}localStorage.setItem(localKey,draft.id);controls.remove();const u=new URL(location.href);u.searchParams.delete('uyProject');history.replaceState(null,'',u);}};
+      controls.append(start);
+      const open=()=>{if(openDraft(draft,start)){try{sessionStorage.removeItem(pendingKey);}catch{}localStorage.setItem(localKey,draft.id);controls.remove();const u=new URL(location.href);u.searchParams.delete('uyProject');history.replaceState(null,'',u);return true;}return false;};
+      start.onclick=open;
+      // O link da UY já abre a monografia direto no editor; o botão fica só se algo impedir a abertura automática.
+      feedback.textContent='Abrindo “'+draft.title+'” no editor…';
+      setTimeout(()=>{if(!open())feedback.textContent=draft.title;},60);
     }catch(e){feedback.textContent=e.message||'O projeto não pôde ser aberto.';}
   }
   if(document.readyState==='complete')void openUyProject();else window.addEventListener('load',openUyProject,{once:true});
