@@ -221,6 +221,8 @@
       if(!entry.logo&&typeof setCustomLogo==='function')setCustomLogo('');
       applyDocumentState(entry);
       const projectKey=String(window.monofyUiContextKey?.()||draft.id);const linked=structuredClone(session);sessions.set(projectKey,linked);persist(projectKey,linked);
+      // A conversa que gerou o trabalho passa a morar no projeto; o chat do início recomeça limpo para o próximo trabalho.
+      if(key!==projectKey&&(key==='home'||String(key).startsWith('uy:'))){const fresh={turns:[],text:'',sources:''};sessions.set(key,fresh);persist(key,fresh);session=fresh;}
       if(prepareOnly)return entry.id;
       if(typeof switchTab==='function')switchTab('generator');
       finishDraft(collab);
@@ -334,12 +336,12 @@
     chat.close();
     if(returnHome&&!stayInEditor)window.goToHub?.();
   }
-  window.monofyOpenUiChat=(useMaterial=false,{fromHome=false}={})=>{
+  window.monofyOpenUiChat=(useMaterial=false,{fromHome=false,sessionKey=''}={})=>{
     if(chat.open)return;
     window.monofyCloseResearch?.();
     if(old?.open)old.close();
     returnHome=fromHome;
-    const next=fromHome?'home':activeProjectKey();
+    const next=sessionKey||(fromHome?'home':activeProjectKey());
     key=next;
     if(!sessions.has(key)){if(sessions.size>=8)sessions.delete(sessions.keys().next().value);sessions.set(key,restore(key));}
     session=sessions.get(key);
@@ -361,7 +363,8 @@
     let id=incoming;
     try{id ||=sessionStorage.getItem(pendingKey);}catch{}
     if(!validProject.test(id||''))return;
-    window.monofyOpenUiChat(false,{fromHome:true});
+    // Trabalho vindo da UY ganha conversa própria: não mostra nem mistura a conversa do início.
+    window.monofyOpenUiChat(false,{fromHome:true,sessionKey:'uy:'+id});
     const feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.textContent='Abrindo o projeto privado da UY…';
     const controls=document.createElement('div');controls.className='muc-draft';controls.append(feedback);chat.prepend(controls);
     try{
@@ -376,6 +379,7 @@
       const data=await res.json();
       const draft=result(JSON.stringify({answer:'Monografia da UY',draft:data.draft})).draft;
       if(!draft||!draft.sections?.length)throw Error('O documento recebido está incompleto.');
+      if(!session.turns.length){session.turns.push({role:'assistant',text:'Gerei “'+draft.title+'” a seu pedido pela UY. Pode me pedir ajustes aqui que eu ajudo a revisar.'});persist();}
       const citations=(data.sources||[]).filter(x=>x.cited===true).map(x=>'['+x.id+'] '+[x.authors,x.year,x.title,x.journal,x.url].filter(Boolean).join('. '));
       if(citations.length)draft.sections.push({heading:'Referências bibliográficas',text:citations.join('\n')});
       const localKey='monofy-uy-import:'+id, existing=localStorage.getItem(localKey);
