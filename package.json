@@ -7,9 +7,11 @@
     "test:account4": "node --test tests/monofy-account4.test.mjs"
   },
   "dependencies": {
+    "docx": "9.7.1",
     "fflate": "0.8.2",
     "lucide": "1.89.0",
-    "openid-client": "6.9.0"
+    "openid-client": "6.9.0",
+    "pptxgenjs": "4.0.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.2"

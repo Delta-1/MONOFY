@@ -22,6 +22,9 @@
     },
     "api/uy-project.mjs": {
       "maxDuration": 300
+    },
+    "api/uy-store-generation.mjs": {
+      "maxDuration": 300
     }
   }
 }
