@@ -75,3 +75,5 @@ const worker=await readFile('dist/sw.js','utf8');
 await writeFile('dist/sw.js',worker.replace(/(const CACHE_NAME = '[^']+)/,'$1-localicons1-uy1'));
 await import('./monofy-resource-pages-build.mjs');
 await import('./monofy-manual-build.mjs');
+
+await import('./monofy-apa-build.mjs');

@@ -1,0 +1,43 @@
+.apa-open{font:inherit;padding:10px 16px;border:1px solid #a58de075;border-radius:999px;background:#8063d124;color:inherit;font-weight:700;cursor:pointer}
+.muc-top .apa-open{font-size:.82rem;white-space:nowrap;padding:7px 11px}
+.apa-flow{color:#1c1630;background:#faf8ff;border:1px solid #bdb0d6;border-radius:24px;padding:clamp(16px,4vw,28px);width:min(94vw,650px);max-height:min(90dvh,760px);overflow:auto;box-sizing:border-box}
+.apa-flow::backdrop{background:#080516ba;backdrop-filter:blur(4px)}
+.dark .apa-flow{background:#1d1927;color:#f6efff;border-color:#716582}
+.apa-flow header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.apa-flow header small{opacity:.74;font-size:.8rem;font-weight:700}.apa-flow h2{font-size:clamp(1.5rem,3.5vw,2.05rem);font-weight:850;line-height:1.15;margin:4px 0 12px}
+.apa-flow button{font-weight:700;font-size:.92rem;border:1px solid #937eb064;border-radius:12px;padding:10px 14px;color:inherit}
+.apa-flow header button{font-size:1.3rem;padding:4px 11px}
+.apa-flow button:hover,.apa-open:hover{filter:brightness(1.12)}.apa-flow :is(button,input,textarea,select):focus-visible,.apa-open:focus-visible{outline:2px solid #9471e9;outline-offset:2px}
+.apa-bubble{display:flex;flex-direction:row-reverse;gap:12px;align-items:center;margin:4px 0 18px}
+.apa-bubble img{object-fit:contain;flex:none}
+.apa-bubble p{padding:12px 15px;background:#9773e824;border:1px solid #937eb046;border-radius:16px;margin:0;flex:1;line-height:1.4;font-size:.94rem}
+.apa-bubble strong,.apa-bubble span{display:block}.apa-bubble strong{font-size:.74rem;letter-spacing:.08em;margin-bottom:3px}
+.apa-flow label{display:block;font-weight:700;margin:10px 0 6px;font-size:.92rem}
+.apa-flow label small{display:block;font-weight:400;opacity:.78;margin-top:3px}
+.apa-flow :is(input,textarea,select){box-sizing:border-box;display:block;width:100%;padding:9px 11px;background:transparent;color:inherit;border:1px solid #8f7ca86e;border-radius:10px;font:inherit}
+.apa-flow select option{background:#eee8fb;color:#231b34}
+.apa-flow textarea{resize:vertical;min-height:96px;line-height:1.44}
+.apa-upload{border:1px dashed #9275c88c;border-radius:14px;padding:5px 12px 12px;margin-bottom:14px}
+.apa-upload input{font-size:.83rem;padding:7px}.apa-note{font-size:.8rem;opacity:.8;margin:8px 0 10px}
+.apa-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.apa-flow .apa-primary{background:#6242aa;border-color:#6242aa;color:white}
+.apa-flow .apa-link{padding:6px 0;border-color:transparent;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.apa-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.apa-fields label:first-child{grid-column:1/-1}
+.apa-flow [data-status]{margin:6px 0 0;font-size:.84rem;font-weight:650}.apa-flow [data-status]:empty{display:none}
+.apa-flow [hidden]{display:none!important}
+@media(max-width:480px){.apa-fields label:nth-child(2),.apa-fields label:last-child{grid-column:1/-1}.apa-bubble img{width:46px;height:46px}.muc-top .apa-open{font-size:.72rem;padding:6px 8px}}
+.mu-hero>.apa-open{margin-top:16px}
+.apa-models{padding:0;border:0}.apa-models legend{font-weight:800}
+.apa-models label,.apa-flow label.apa-inline{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #9773e84a;border-radius:12px}
+.apa-models input[type=radio],.apa-flow input[type=checkbox]{width:auto;flex:none;accent-color:#7954c6}
+.apa-models label:has(input:checked){border-color:#9471e9;background:#9471e91a}
+.apa-panel{border:1px solid #9773e84a;border-radius:12px;padding:10px 12px;margin:8px 0}
+.apa-panel summary{font-weight:750;cursor:pointer}
+.apa-material-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.apa-material-grid>div{position:relative;border:1px dashed #9275c88c;border-radius:10px;padding:9px;min-height:58px}
+.apa-material-grid>div.is-drag{background:#9773e833;border-color:#9471e9}
+.apa-material-grid strong{font-size:.8rem;display:block;margin-right:29px}
+.apa-flow button.apa-plus{position:absolute;right:7px;top:6px;font-size:1rem;padding:0;width:26px;height:26px;line-height:1}
+.apa-material-grid ul,.apa-sources{padding:0;margin:5px 0;list-style:none}.apa-material-grid li,.apa-sources li{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:.74rem;margin-top:4px}.apa-material-grid li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.apa-material-grid li button,.apa-sources button{padding:3px 6px;line-height:1.15;font-size:.74rem}
+.apa-link-box input{margin-top:5px;padding:4px 5px;font-size:.76rem}
+.apa-panel .apa-actions input[type=search]{flex:1;width:auto;min-width:128px}
+html:not(.apa-admin) #btn-generate{display:none!important}

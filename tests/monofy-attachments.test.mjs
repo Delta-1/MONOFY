@@ -57,6 +57,7 @@ const api=makeUi(env,async (url,options)=>{
   const cited=JSON.parse(options.body).contents[0].parts[0];
   const input=JSON.parse(cited.text);
   const response=value=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]});
+  if(input.material)return response({title:'Texto de teste',student:['Ana Real','Pessoa inexistente'],professor:'Outra pessoa',university:'',subject:'',draft:{ignored:true}});
   if(input.question&&!input.records)return response({queries:['Metabolismo dos lipídios','Lipid metabolism']});
   if(input.question&&input.records)return response({intro:'Vamos por partes.',findings:[{text:'Achado no resumo.',sourceIds:[input.records[0].id]}],limits:'Rastreio inicial.'});
   const verified=input.sourceRecords[0]?.id;
@@ -369,4 +370,23 @@ test('repairs an omitted abstract without repeating the introduction or conclusi
   const calls=records.filter(x=>x.href.includes('generativelanguage')).map(x=>JSON.parse(x.body.contents[0].parts[0].text)).filter(x=>x.section?.id);
   assert.deepEqual(calls.map(x=>x.section.id),['abstract']);
  }finally{missingSynthesis=false;}
+});
+
+
+test('APA review checks auth, submits all material only to the configured model, and returns literal cover fields',async()=>{
+ const apaSource='Título: Texto de teste\nIntegrante: Ana Real\nIntrodução\n'+('Texto de pesquisa. '.repeat(1400))+'[fim]';
+ const body={apaSource,turns:turn('Identifique a capa.'),language:'pt-BR',researchEnabled:true,researchQuery:'Busca que não pode acontecer'};
+ let start=records.length;
+ let reply=await call(body,null);
+ assert.equal(reply.code,401);assert.equal(records.length,start);
+ reply=await call({...body,apaSource:'x'.repeat(60001)});
+ assert.equal(reply.code,400);assert.equal(records.length,start);
+ reply=await call(body,'student@example.org');
+ assert.equal(reply.code,200);
+ assert.deepEqual(reply.value,{cover:{title:'Texto de teste',student:'Ana Real',professor:'',university:'',subject:''},sectionHints:[]});
+ const outbound=records.slice(start);
+ assert.equal(outbound.filter(r=>new URL(r.href).hostname==='generativelanguage.googleapis.com').length,1);
+ assert.equal(outbound.some(r=>/crossref|ebi\.ac\.uk|reserve_credit/.test(r.href)),false);
+ const sent=outbound.find(r=>r.body?.contents).body.contents[0].parts[0];
+ assert.equal(JSON.parse(sent.text).material,apaSource);
 });

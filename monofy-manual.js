@@ -8,12 +8,12 @@
     const img=node('img');img.src='monofy-models/'+art+'.webp';img.alt='';img.width=128;img.height=128;
     b.append(img,node('strong',label));return b;
   };
-  function create(type,variant){
+  function create(type,variant,initial=null){
     const hp=window.monofyProjectHome;
-    const slides=hp.isSlides(type), title=slides?'Nova apresentação':type;
+    const slides=hp.isSlides(type), title=initial?.title||(slides?'Nova apresentação':type);
     const spec={type,amount:slides?3:type==='Questionário ou prova'?3:'',draft:'',title,authors:'',teacher:''};
-    const sections=variant==='blank'?[{id:'sec-'+crypto.randomUUID(),title:slides?'Notas da apresentação':'Introdução',content:'<p><br></p>'}]
-      :hp.sections(spec,()=>'<p><br></p>');
+    const sections=initial?.sections||(variant==='blank'?[{id:'sec-'+crypto.randomUUID(),title:slides?'Notas da apresentação':'Introdução',content:'<p><br></p>'}]
+      :hp.sections(spec,()=>'<p><br></p>'));
     const deck=slides&&variant!=='blank'?hp.slides(spec,newSlideObj):[newSlideObj('cover')];
     if(slides)for(const [i,s] of deck.entries()){if(!i)s.heading=title;if(s.body?.startsWith('['))s.body='';}
     monofyFlushPending();
@@ -30,8 +30,9 @@
       state.activeSlideId=deck[0].id;state.currentDocWatermarkRemoved=false;
       state.lastFocusedPageKey=null;state.lastFocusedSectionId=null;setCustomLogo('');
       state.slideLogoBase64='';state.slideLogoTopBase64='';state.slideTheme='escuro';
-      const norm=BUILTIN_NORM_TEMPLATES.find(x=>x.id===(variant==='upds'?'apa-upds':'abnt'));
+      const norm=BUILTIN_NORM_TEMPLATES.find(x=>x.id===(initial?.normId||(variant==='upds'?'apa-upds':'abnt')));
       if(norm&&!slides)applyNormTemplate(variant==='upds'?norm:{...norm,capaDados:emptyCover});
+      if(initial)for(const key of ['student','professor','university','subject'])byId('in-'+key).value=initial.cover[key]||'';
       saveDocumentToHistory(title,sections,[], 'doc-manual-'+crypto.randomUUID(), type);
       updateCoverPage();renderSections();updateWatermarkButtonUI();syncWatermarkRemovedClass();resetAssistantChat();
       for(const f of ['word','pdf','txt'])byId('btn-export-'+f).disabled=false;
@@ -43,6 +44,10 @@
       throw error;
     }
   }
+  window.monofyOpenFormattedMaterial=initial=>{
+    window.hubOpenEditor?.({skipOnboarding:true,tab:'generator'});
+    create('Monografia','apa',initial);
+  };
   window.monofyManualModels=(kind)=>{
     if(document.querySelector('.mm-picker[open]'))return;
     const type=types.find(([name])=>name===kind);
