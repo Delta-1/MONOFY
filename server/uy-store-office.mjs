@@ -35,7 +35,7 @@ export async function docxBytes({item,draft,sources=[]}){
  const l=locales[item.language],isMono=item.product==='monografia',style=models[isMono?item.model:'normal'];
  const rows=sectionRows(draft?.sections);
  const content=rows.flatMap(row=>[row.body,...row.children.map(c=>c.body)]).join('\n');
- if(!l||!style||rows.some(row=>!row.heading||!row.body&&!row.children.length||row.children.some(c=>!c.heading||!c.body))||rows.length<(isMono?5:3)||count(content)<(isMono?1100:190)||/\[fonte a verificar\]/iu.test(content))throw Error('generation_quality');
+ if(!l||!style||rows.some(row=>!row.heading||!row.body&&!row.children.length||row.children.some(c=>!c.heading||!c.body))||rows.length<(isMono?5:3)||count(content)<(isMono?1100:95)||/\[fonte a verificar\]/iu.test(content))throw Error(isMono?'quality_monograph_structure':'quality_report_structure');
  const referenced=new Set(Array.from(content.matchAll(/\[(S\d{1,10})\]/gu),m=>m[1]));
  const works=new Map((Array.isArray(sources)?sources:[]).map(safeReference).filter(Boolean).filter(s=>referenced.has(s.id)).map(s=>[s.id,s]));
  if(isMono&&(works.size<2||works.size!==referenced.size))throw Error('generation_quality');
@@ -68,17 +68,17 @@ export async function docxBytes({item,draft,sources=[]}){
 }
 export async function slidesBytes({item,presentation}){
  const l=locales[item.language],raw=presentation?.slides;
- if(!l||!Array.isArray(raw)||raw.length!==item.slides)throw Error('generation_quality');
+ if(!l||!Array.isArray(raw)||raw.length!==item.slides)throw Error('quality_slide_count');
  const rows=raw.map(s=>({heading:clean(s?.heading,92),body:clean(s?.body,560)}));
- if(rows.some(s=>!s.heading||s.body.length<25||s.body.split(/\n/u).some(line=>line.length>140)||s.body.split(/\n/u).length>6||/https?:\/\/|\bdoi\s*:/iu.test(s.heading+' '+s.body))
-  ||new Set(rows.map(x=>x.heading.toLowerCase())).size!==rows.length)throw Error('generation_quality');
+ if(rows.some(s=>!s.heading||s.body.length<25||s.body.length>520||s.body.split(/\n/u).filter(x=>x.trim()).length>8||/https?:\/\/|\bdoi\s*:/iu.test(s.heading+' '+s.body))
+  ||new Set(rows.map(x=>x.heading.toLowerCase())).size!==rows.length)throw Error('quality_slide_text');
  const deck=new PptxGenJS();
  deck.layout='LAYOUT_WIDE';deck.title=item.title;deck.author='UY Store';deck.subject=l.verify;
  for(const [i,row] of rows.entries()){
   const slide=deck.addSlide();slide.background={color:'121122'};
   slide.addShape(deck.ShapeType.rect,{x:0,y:0,w:13.333,h:0.13,line:{color:'AF8BFA'},fill:{color:'AF8BFA'}});
   slide.addText(row.heading,{x:0.78,y:0.7,w:11.7,h:1.4,fontFace:'Arial',fontSize:30,bold:true,color:'FFFFFF',margin:0,valign:'top',breakLine:false});
-  slide.addText(row.body,{x:0.8,y:2.48,w:11.4,h:3.95,fontFace:'Arial',fontSize:19,color:'E9E5FA',margin:0,valign:'top',breakLine:false});
+  slide.addText(row.body,{x:0.8,y:2.48,w:11.4,h:4.27,fontFace:'Arial',fontSize:row.body.length>300?17:19,color:'E9E5FA',margin:0,valign:'top',breakLine:false});
   slide.addText(l.verify,{x:0.8,y:7,w:10,h:.25,fontFace:'Arial',fontSize:10,color:'BFB4E4',margin:0});
   slide.addText((i+1)+' / '+rows.length,{x:11.4,y:6.98,w:1.2,h:.25,fontFace:'Arial',fontSize:10,color:'BFB4E4',align:'right',margin:0});
  }

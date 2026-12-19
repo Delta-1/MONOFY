@@ -69,14 +69,20 @@ export function makeStoreGenerationApi(env=process.env,fetcher=fetch,generate=ge
    if(result?.status===429)return res.status(429).json({error:'generation_quota'});
    if(result?.status===503)return res.status(503).json({error:'generation_unavailable'});
    const expected={monografia:'complete',slides:'presentation',informe:'store-report'}[item.product];
-   if(result?.status!==200||result?.payload?.mode!==expected||typeof result.payload.text!=='string')return res.status(422).json({error:'generation_quality'});
+   if(result?.status!==200||result?.payload?.mode!==expected||typeof result.payload.text!=='string'){
+    console.info('[store generation] unexpected result',item.product,result?.status??0);
+    return res.status(422).json({error:'generation_quality'});
+   }
    const material=JSON.parse(result.payload.text);
    const file=item.product==='slides'?await slidesBytes({item,presentation:material.presentation}):await docxBytes({item,draft:material.draft,sources:result.payload.sources});
    if(file.byteLength<200||file.byteLength>2_000_000)return res.status(422).json({error:'generation_quality'});
    res.setHeader('Content-Type',storeFileMimes[item.product]);
    return res.status(200).send(Buffer.from(file));
   }catch(e){
-   if(!res.destroyed)return res.status(e?.message==='generation_quality'?422:503).json({error:e?.message==='generation_quality'?'generation_quality':'generation_unavailable'});
+   const qualityCodes=new Set(['generation_quality','quality_monograph_structure','quality_report_structure','quality_slide_count','quality_slide_text']);
+   const quality=qualityCodes.has(e?.message);
+   console.info('[store generation] validation',item.product,quality?e.message:'render_unavailable');
+   if(!res.destroyed)return res.status(quality?422:503).json({error:quality?'generation_quality':'generation_unavailable'});
   }finally{res.off?.('close',aborted);}
  };
 }
