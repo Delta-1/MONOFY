@@ -37,3 +37,14 @@ export function explicitCover(text){
    return [key,found.length===1?found[0]:''];
  }));
 }
+
+
+export const documentFormats=Object.freeze([
+  {id:'modelo-basico',label:'Modelo normal',detail:'Formatação simples, sem declarar uma norma acadêmica.',justify:false},
+  {id:'apa-institucional',label:'APA institucional',detail:'Texto justificado e espaçamento 1,5. Confira a norma da sua faculdade.',justify:true},
+  {id:'apa-estudante',label:'APA 7 · estudante',detail:'Texto alinhado à esquerda e espaçamento duplo.',justify:false},
+  {id:'abnt',label:'ABNT · genérica',detail:'Modelo do Monofy para trabalhos acadêmicos em A4.',justify:true},
+  {id:'apa-upds',label:'UPDS · Domingo Savio',detail:'Modelo institucional com capa e margem esquerda de 3 cm.',justify:true},
+  {id:'upds-inv4',label:'UPDS · Trabajo de Investigación',detail:'Modelo institucional de investigação com referências Vancouver.',justify:true},
+  {id:'uap',label:'UAP · Amazónica de Pando',detail:'Modelo institucional do Monofy com capa própria.',justify:true},
+].map(Object.freeze));

@@ -31,8 +31,11 @@
       state.lastFocusedPageKey=null;state.lastFocusedSectionId=null;setCustomLogo('');
       state.slideLogoBase64='';state.slideLogoTopBase64='';state.slideTheme='escuro';
       const norm=BUILTIN_NORM_TEMPLATES.find(x=>x.id===(initial?.normId||(variant==='upds'?'apa-upds':'abnt')));
-      if(norm&&!slides)applyNormTemplate(variant==='upds'?norm:{...norm,capaDados:emptyCover});
-      if(initial)for(const key of ['student','professor','university','subject'])byId('in-'+key).value=initial.cover[key]||'';
+      if(norm&&!slides){
+        if(initial)state.paperSizeOverride=null;
+        applyNormTemplate(variant==='upds'||(initial&&norm.capaDados)?norm:{...norm,capaDados:emptyCover});
+      }
+      if(initial)for(const key of ['student','professor','university','subject'])byId('in-'+key).value=initial.cover[key]||byId('in-'+key).value||'';
       saveDocumentToHistory(title,sections,[], 'doc-manual-'+crypto.randomUUID(), type);
       updateCoverPage();renderSections();updateWatermarkButtonUI();syncWatermarkRemovedClass();resetAssistantChat();
       for(const f of ['word','pdf','txt'])byId('btn-export-'+f).disabled=false;

@@ -1,6 +1,6 @@
 (async()=>{
   'use strict';
-  const {materialSections,explicitCover,escapeHtml}=await import('./monofy-apa-format.mjs?v=1');
+  const {materialSections,explicitCover,escapeHtml,documentFormats}=await import('./monofy-apa-format.mjs?v=2');
   const $=(root,selector)=>root.querySelector(selector);
   const limits={chars:60000,bytes:130000,file:8*1024*1024,pages:80};
   const keys={title:140,student:500,professor:160,university:160,subject:140};
@@ -10,19 +10,21 @@
     const areas=[document.querySelector('#hub-screen .mu-hero'),document.querySelector('#monofy-ui-chat .muc-top')];
     for(const area of areas){
       if(!area||area.querySelector('.apa-open'))continue;
-      const b=element('button','Modelo APA','apa-open');b.type='button';b.addEventListener('click',open);
+      const b=element('button','Formatar trabalho','apa-open');b.type='button';b.addEventListener('click',()=>open());
       const actions=area.querySelector('.mu-hero-actions');
       (actions||area).append(b);
     }
   }
   const hub=document.getElementById('hub-screen');
-  let fromLink=new URL(location.href).searchParams.get('modelo')==='apa';
+  let fromLink=new URL(location.href).searchParams.get('modelo');
+  if(!['apa','formatar'].includes(fromLink))fromLink=null;
   function showLink(){
     if(!fromLink||!hub?.querySelector('.mu-hero .apa-open')||!hub.getClientRects().length)return;
-    fromLink=false;
+    const preset=fromLink==='apa'?'apa-institucional':null;
+    fromLink=null;
     const url=new URL(location.href);url.searchParams.delete('modelo');
     history.replaceState(history.state,'',url);
-    void open();
+    void open(preset);
   }
   if(hub)new MutationObserver(()=>{updateShortcuts();showLink();}).observe(hub,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','style']});
   updateShortcuts();showLink();
@@ -55,18 +57,17 @@
     }
     return file.text();
   }
-  async function open(){
+  async function open(preset){
     if(dialog?.open)return;
     const origin=document.activeElement;
     const d=element('dialog',null,'apa-flow');dialog=d;
     d.setAttribute('aria-labelledby','apa-flow-title');
-    d.innerHTML=`<header><div><small data-step>Etapa 1 de 3</small><h2 id="apa-flow-title">Modelo APA</h2></div><button type="button" data-close aria-label="Fechar">×</button></header>
+    d.innerHTML=`<header><div><small data-step>Etapa 1 de 3</small><h2 id="apa-flow-title">Formatar trabalho</h2></div><button type="button" data-close aria-label="Fechar">×</button></header>
       <div class="apa-bubble"><img src="icon/uy-apa-avatar.webp" alt="" width="56" height="56"><p><strong>UY</strong><span data-bubble>Primeiro, escolha como sua faculdade quer o trabalho formatado.</span></p></div>
       <form novalidate>
       <section data-model>
         <fieldset class="apa-models"><legend>Escolher o modelo</legend>
-          <label><input type="radio" name="format" value="apa-institucional" checked><span><strong>APA institucional</strong><small>Texto justificado e espaçamento 1,5. Confira a norma da sua faculdade.</small></span></label>
-          <label><input type="radio" name="format" value="apa-estudante"><span><strong>APA 7 · estudante</strong><small>Texto alinhado à esquerda e espaçamento duplo.</small></span></label>
+          ${documentFormats.map((format,i)=>'<label><input type="radio" name="format" value="'+format.id+'" '+((preset?format.id===preset:i===0)?'checked':'')+'><span><strong>'+format.label+'</strong><small>'+format.detail+'</small></span></label>').join('')}
         </fieldset>
         <div class="apa-actions"><button class="apa-primary" type="button" data-next>Continuar</button></div>
         <button type="button" class="apa-link" data-guide>Não comecei · Desenvolver junto com a UY</button>
@@ -238,7 +239,7 @@
       await window.monofyOpenUiChat?.(false,{fromHome:true});
       const chat=document.querySelector('#monofy-ui-chat[open]'), input=chat?.querySelector('#muc-input');
       if(input){
-        if(!input.value.trim())input.value='Quero desenvolver um trabalho acadêmico em APA, do zero, com você. Me ajude a definir o tema e a primeira etapa.';
+        if(!input.value.trim())input.value='Quero desenvolver um trabalho acadêmico do zero com você. Me ajude a definir o tema e a primeira etapa.';
         input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();
       }
     };
@@ -249,12 +250,14 @@
       const cover=Object.fromEntries(Object.keys(keys).map(key=>[key,form.elements[key].value.trim()]));
       const title=cover.title.replace(/[<>"'&]/g,' ').replace(/\s+/g,' ').trim();
       if(!title){say('Coloque o título do trabalho para continuar.');form.elements.title.focus();return;}
-      const normId=form.elements.format.value==='apa-estudante'?'apa-estudante':'apa-institucional';
+      const format=documentFormats.find(option=>option.id===form.elements.format.value);
+      if(!format){stage(1);say('Escolha um modelo para continuar.');return;}
+      const normId=format.id;
       try{
         say('Organizando o material e preparando a capa…');toggleBusy(true);
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(!d.open)return;
-        const justify=normId==='apa-institucional';
+        const justify=format.justify;
         const sections=materialSections(source,{justify,hints});
         const paragraphs=text=>text.split(/\r?\n/).filter(line=>line.trim()).map(line=>'<p style="text-align:left">'+escapeHtml(line.trim())+'</p>').join('');
         if(refs)sections.push({id:'sec-apa-'+crypto.randomUUID(),title:'Referências fornecidas · revisar',content:paragraphs(refs)});

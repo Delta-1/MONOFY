@@ -41,3 +41,12 @@ test('numbered Resumen and Markdown Abstract remain distinct preliminary section
  assert.match(sections[0].content,/Resumen en español/);
  assert.match(sections[1].content,/English abstract/);
 });
+
+test('guided formatting offers local models beyond APA and sets each alignment',async()=>{
+ const {documentFormats}=await import('../monofy-apa-format.mjs');
+ assert.deepEqual(documentFormats.map(f=>f.id),['modelo-basico','apa-institucional','apa-estudante','abnt','apa-upds','upds-inv4','uap']);
+ for(const f of documentFormats){
+  assert.ok(f.label&&f.detail);
+  assert.match(materialSections('Texto original.',{justify:f.justify,id:()=>1})[0].content,new RegExp('text-align:'+(f.justify?'justify':'left')));
+ }
+});
