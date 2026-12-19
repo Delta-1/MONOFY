@@ -11,9 +11,9 @@ const models=Object.freeze({
  abnt:{spacing:360,font:'Times New Roman',size:24,align:AlignmentType.JUSTIFIED,indent:709,page:{size:{width:11906,height:16838},margin:{top:1701,bottom:1134,left:1701,right:1134}}}
 });
 const locales={
- 'pt-BR':{references:'Referências',noDate:'s.d.',provided:'Material fornecido pelo solicitante. A autoria e os dados devem ser conferidos antes de submissão.',type:{monografia:'Monografia',informe:'Informe'},verify:'Material de apoio acadêmico • UY'},
- es:{references:'Referencias',noDate:'s. f.',provided:'Material aportado por el solicitante. Verifique la autoría y los datos antes de presentar el documento.',type:{monografia:'Monografía',informe:'Informe'},verify:'Material de apoyo académico • UY'},
- en:{references:'References',noDate:'n.d.',provided:'Source material supplied by the requester. Verify authorship and data before submission.',type:{monografia:'Monograph',informe:'Report'},verify:'Academic support material • UY'}
+ 'pt-BR':{references:'Referências',material:'Material de referência',noDate:'s.d.',provided:'Material fornecido pelo solicitante. A autoria e os dados devem ser conferidos antes de submissão.',type:{monografia:'Monografia',informe:'Informe'},verify:'Material de apoio acadêmico • UY'},
+ es:{references:'Referencias',material:'Material de referencia',noDate:'s. f.',provided:'Material aportado por el solicitante. Verifique la autoría y los datos antes de presentar el documento.',type:{monografia:'Monografía',informe:'Informe'},verify:'Material de apoyo académico • UY'},
+ en:{references:'References',material:'Source material',noDate:'n.d.',provided:'Source material supplied by the requester. Verify authorship and data before submission.',type:{monografia:'Monograph',informe:'Report'},verify:'Academic support material • UY'}
 };
 function safeReference(record){
  if(!record||!/^S\d{1,10}$/u.test(record.id)||!/^10\.\d{4,9}\/[\x21-\x7e]{1,220}$/u.test(record.doi)||!record.cited||!record.hasAbstract)return null;
@@ -35,7 +35,7 @@ export async function docxBytes({item,draft,sources=[]}){
  const l=locales[item.language],isMono=item.product==='monografia',style=models[isMono?item.model:'normal'];
  const rows=sectionRows(draft?.sections);
  const content=rows.flatMap(row=>[row.body,...row.children.map(c=>c.body)]).join('\n');
- if(!l||!style||rows.some(row=>!row.heading||!row.body&&!row.children.length||row.children.some(c=>!c.heading||!c.body))||rows.length<(isMono?5:3)||count(content)<(isMono?1100:95)||/\[fonte a verificar\]/iu.test(content))throw Error(isMono?'quality_monograph_structure':'quality_report_structure');
+ if(!l||!style||rows.some(row=>!row.heading||!row.body&&!row.children.length||row.children.some(c=>!c.heading||!c.body))||rows.length<(isMono?5:3)||count(content)<(isMono?1100:40)||(!isMono&&rows.some(row=>row.body.length<24))||/\[fonte a verificar\]/iu.test(content))throw Error(isMono?'quality_monograph_structure':'quality_report_structure');
  const referenced=new Set(Array.from(content.matchAll(/\[(S\d{1,10})\]/gu),m=>m[1]));
  const works=new Map((Array.isArray(sources)?sources:[]).map(safeReference).filter(Boolean).filter(s=>referenced.has(s.id)).map(s=>[s.id,s]));
  if(isMono&&(works.size<2||works.size!==referenced.size))throw Error('generation_quality');
@@ -60,6 +60,7 @@ export async function docxBytes({item,draft,sources=[]}){
    children:[new TextRun((w.authors||'')+(w.authors?' ':'')+'('+(w.year||l.noDate)+'). '+w.title+'. '),
     new TextRun({text:w.journal?w.journal+'. ':'',italics:true}),new TextRun(w.url)]
   }))]:[]),
+  ...(!isMono?[heading(HeadingLevel.HEADING_1,l.material),...body(text(item.materialText).replace(/\[(S\d{1,10})\]/gu,'($1)'))]:[]),
   new Paragraph({text:l.provided,spacing:{before:300}})];
  const num=new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({children:[PageNumber.CURRENT]})]});
  const doc=new Document({title:item.title,creator:'UY Store',styles:{default:{document:{run:{font:style.font,size:style.size}}}},
