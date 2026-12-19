@@ -32,3 +32,12 @@ test('optional AI hints insert headings without moving or manufacturing source p
  assert.deepEqual(materialSections('Introdução\n'+source,{hints,id:()=>1}).map(s=>s.title),['Introdução']);
  assert.match(materialSections(source,{hints,id:()=>1})[1].content,/etapas da coleta/);
 });
+
+test('numbered Resumen and Markdown Abstract remain distinct preliminary sections',()=>{
+ const material='1. Resumen:\nResumen en español.\n## 2) Abstract\nEnglish abstract.\n3. Introducción\nTexto original.';
+ const sections=materialSections(material,{id:()=>1});
+ assert.deepEqual(sections.map(section=>section.id),['sec-resumo-1','sec-abstract-1','sec-apa-1']);
+ assert.deepEqual(sections.map(section=>section.title),['1. Resumen:','## 2) Abstract','3. Introducción']);
+ assert.match(sections[0].content,/Resumen en español/);
+ assert.match(sections[1].content,/English abstract/);
+});
