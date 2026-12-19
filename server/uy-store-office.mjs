@@ -1,8 +1,7 @@
 import {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,PageNumber,Footer,PageBreak} from 'docx';
-import {createRequire} from 'node:module';
-// Select the package's CommonJS export explicitly; Vercel Node 26's
-// bundler otherwise tries to load its .es.js export as CommonJS.
-const PptxGenJS=createRequire(import.meta.url)('pptxgenjs');
+// The pinned package exposes an ES .js entry without an ESM package type.
+// A statically traced path selects its published CommonJS bundle.
+import PptxGenJS from '../node_modules/pptxgenjs/dist/pptxgen.cjs.js';
 const clean=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffe\uffff]/gu,'').trim().slice(0,n):'';
 const count=s=>[...s.matchAll(/\p{L}{2,}/gu)].length;
 const text=s=>clean(s,26000).replace(/<[^>]*>/gu,'').trim();
